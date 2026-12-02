@@ -64,3 +64,55 @@ body {
     transition: none;
   }
 }
+
+
+/* 맨 위 배너 바탕 (먹색, 가는 가로결) */
+.tb-dark {
+  background: radial-gradient(ellipse 55% 65% at 50% 58%, #3a2620 0%, #1b1512 55%, #0f0c0a 100%);
+}
+.tb-dark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 4px);
+}
+.tb-outline {
+  -webkit-text-stroke: 1px rgba(243, 237, 228, 0.22);
+}
+
+/* 얼리버드 띠: 가운데 빛 + 지나가는 빛줄기 하나 */
+.eb-light {
+  background: radial-gradient(ellipse 45% 160% at 50% 50%, #e0262a, #b20f0f 55%, #7d0a0a);
+}
+.eb-light::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0.09) 0 3deg, transparent 3deg 12deg);
+}
+.eb-light::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -160px;
+  width: 120px;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  animation: eb-shine 4.5s ease-in-out infinite;
+}
+@keyframes eb-shine {
+  0%,
+  55% {
+    left: -160px;
+  }
+  100% {
+    left: 110%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eb-light::after {
+    display: none;
+  }
+}

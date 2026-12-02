@@ -37,7 +37,13 @@ export default function ProductDetail() {
             {product.badge}
           </span>
           <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{product.name}</h1>
-          <p className="mt-4 text-3xl font-bold">{won(product.price)}</p>
+          {product.listPrice && (
+            <p className="mt-4 flex items-center gap-2 text-ink-faint">
+              <s className="decoration-seal decoration-2">{won(product.listPrice)}</s>
+              <span className="rounded bg-seal px-1.5 py-0.5 text-xs font-bold text-white">얼리버드</span>
+            </p>
+          )}
+          <p className={`${product.listPrice ? 'mt-1' : 'mt-4'} text-3xl font-bold`}>{won(product.price)}</p>
 
           <ul className="mt-6 space-y-2.5 border-y border-line py-6">
             {product.perks.map((p) => (

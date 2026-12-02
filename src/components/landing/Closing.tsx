@@ -62,14 +62,21 @@ export function Pricing() {
         <SectionTitle>
           확률과 통계, 대수, 미적분I
           <br />
-          3권을 27,900원에
+          3권을 얼리버드 27,900원에
         </SectionTitle>
 
         <div className="mt-10 grid gap-5 sm:mt-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div className="grid gap-8 rounded-3xl border-2 border-ink p-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,220px)] sm:p-10">
             <div className="flex flex-col">
-              <p className="text-[15px] font-bold">3권 패스</p>
-              <p className="mt-2 text-[34px] leading-none font-bold tracking-[-0.04em] tabular-nums sm:text-[40px]">{won(pass.price)}</p>
+              <p className="flex items-center gap-2 text-[15px] font-bold">
+                3권 패스
+                <span className="rounded bg-pen px-2 py-0.5 text-[12px] text-white">얼리버드</span>
+              </p>
+              <p className="mt-3 flex items-baseline gap-2 text-[15px] text-ink-faint tabular-nums">
+                <s className="decoration-pen decoration-2">{won(pass.listPrice!)}</s>
+                <span className="font-bold text-pen">{Math.round((1 - pass.price / pass.listPrice!) * 100)}% 할인</span>
+              </p>
+              <p className="mt-1.5 text-[34px] leading-none font-bold tracking-[-0.04em] tabular-nums sm:text-[40px]">{won(pass.price)}</p>
               <ul className="mt-7 space-y-2.5 text-[15px] leading-[1.55]">
                 {pass.perks.map((p) => (
                   <li key={p} className="flex gap-2.5">
@@ -103,7 +110,7 @@ export function Pricing() {
         </div>
 
         <p className="mt-6 text-[14px] leading-[1.7] text-ink-soft sm:text-[15px]">
-          이용 기간은 {USE_PERIOD}이에요. 결제한 계정으로 태블릿 앱에 로그인하면 바로 풀 수 있어요.
+          이용 기간은 {USE_PERIOD}예요. 결제한 계정으로 태블릿 앱에 로그인하면 바로 풀 수 있어요.
           {SHOW_AI_TOPUP && ' 질문을 다 쓰면 앱에서 약 100회를 4,000원에 추가할 수 있어요.'}
         </p>
       </Container>
@@ -200,8 +207,9 @@ export function BuyBanner() {
       }`}
     >
       <span className="min-w-0 flex-1 text-[13px] leading-[1.4] text-white/85">
-        기출비급 3권 패스
+        기출비급 3권 패스 얼리버드
         <br />
+        <s className="mr-1.5 text-white/70 tabular-nums">{won(pass.listPrice!)}</s>
         <strong className="text-[17px] font-extrabold text-white tabular-nums">{won(pass.price)}</strong>
         <span className="ml-1.5">한 권에 9,300원</span>
       </span>

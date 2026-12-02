@@ -9,6 +9,8 @@ export type Product = {
   badge: string
   subjects: Subject[]
   price: number
+  /** 정가 (패스는 단권 가격 × 권 수). 있으면 취소선으로 보여 주고 price를 얼리버드 가격으로 강조한다 */
+  listPrice?: number
   aiQuestions: number
   perks: string[]
 }
@@ -60,6 +62,7 @@ export const AREAS: Area[] = [
 export const areaReady = (a: Area) => a.subs.some((x) => x.ready)
 
 const PERIOD = `${USE_PERIOD} 이용`
+const SINGLE_PRICE = 18900
 
 export const PRODUCTS: Product[] = [
   {
@@ -69,6 +72,7 @@ export const PRODUCTS: Product[] = [
     badge: '3권 패스',
     subjects: ['prob', 'algebra', 'calc'],
     price: 27900,
+    listPrice: SINGLE_PRICE * 3,
     aiQuestions: 500,
     perks: ['확률과 통계, 대수, 미적분Ⅰ 3권', 'AI 선생님 질문 약 500회 포함', PERIOD, '한 권에 9,300원'],
   },
@@ -78,7 +82,7 @@ export const PRODUCTS: Product[] = [
     name: `기출비급 ${SUBJECT_NAME[s]}`,
     badge: '단권',
     subjects: [s],
-    price: 14900,
+    price: SINGLE_PRICE,
     aiQuestions: 100,
     perks: [`${SUBJECT_NAME[s]} 1권`, 'AI 선생님 질문 약 100회 포함', PERIOD],
   })),
