@@ -25,7 +25,11 @@ export default function ProductCard({ product }: { product: Product }) {
           {product.name}
         </Link>
         <p className="mt-1 text-sm text-ink-soft">AI 선생님 질문 약 {product.aiQuestions}회 포함</p>
-        <p className="mt-3 text-xl font-bold">{won(product.price)}</p>
+        {product.listPrice && <s className="mt-3 text-sm text-ink-faint decoration-seal">{won(product.listPrice)}</s>}
+        <p className={`${product.listPrice ? 'mt-0.5' : 'mt-3'} text-xl font-bold`}>
+          {won(product.price)}
+          {product.listPrice && <span className="ml-2 rounded bg-seal px-1.5 py-0.5 align-middle text-xs text-white">얼리버드</span>}
+        </p>
         {isPass && <p className="text-sm text-ink-soft">한 권에 9,300원</p>}
         <div className="mt-auto grid gap-2 pt-4 sm:grid-cols-2">
           <Link

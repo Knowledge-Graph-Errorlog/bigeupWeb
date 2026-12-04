@@ -5,7 +5,7 @@ import after1800 from '../../assets/app/check-after-1800.webp'
 import before1000 from '../../assets/app/check-before-1000.webp'
 import before1800 from '../../assets/app/check-before-1800.webp'
 import PaperCheck from './PaperCheck'
-import { Container, Tablet, btnPen, btnQuiet } from './ui'
+import { Container, Tablet, btnPen } from './ui'
 
 const FACTS = ['2028 수능 수학 평가원 기출', '2022 개정 교육과정 반영', 'iPad, 갤럭시 탭에서 펜으로']
 const SIZES = '(min-width: 1100px) 1040px, 94vw'
@@ -44,7 +44,7 @@ export default function Hero() {
           빨간 줄만 긋고 넘어가면
           <br />
           세 번 풀어도 <br className="sm:hidden" />
-          4등급이 나옵니다
+          같은 곳에서 또 틀립니다
         </h1>
 
         <div className="mt-5 grid gap-6 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
@@ -55,9 +55,6 @@ export default function Hero() {
             <Link to="/pass" className={btnPen} data-hero-cta>
               비급교재 구매하기
             </Link>
-            <a href="#how" className={btnQuiet}>
-              어떻게 짚어 주는지 보기
-            </a>
           </div>
         </div>
 

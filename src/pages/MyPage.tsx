@@ -91,7 +91,7 @@ export default function MyPage() {
             )}
             <p className="mt-4 text-sm leading-relaxed text-ink-soft">
               가진 교재는 태블릿(iPad, 갤럭시 탭)의 {COMPANY.service} 앱에서 지금 계정으로 로그인하면 바로 풀 수 있어요. 이용 기간은{' '}
-              {USE_PERIOD}이에요.
+              {USE_PERIOD}예요.
             </p>
           </>
         ) : (
