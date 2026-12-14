@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import { ComingSoonProvider } from './components/ComingSoon'
 import Layout from './components/Layout'
@@ -16,10 +17,22 @@ import Privacy from './pages/legal/Privacy'
 import Refund from './pages/legal/Refund'
 import Terms from './pages/legal/Terms'
 
+// 관리자 화면은 그 주소에 들어갈 때만 불러온다 (랜딩 방문자에게는 내려가지 않는다)
+const Admin = lazy(() => import('./pages/admin/Admin'))
+
 export default function App() {
   return (
     <ComingSoonProvider>
       <Routes>
+        {/* 운영자 화면: 랜딩 머리말·꼬리말 없이, 메뉴에 링크도 없다 */}
+        <Route
+          path="admin"
+          element={
+            <Suspense fallback={null}>
+              <Admin />
+            </Suspense>
+          }
+        />
         <Route element={<Layout />}>
           <Route index element={<Landing />} />
           <Route path="pass" element={<PassShop />} />

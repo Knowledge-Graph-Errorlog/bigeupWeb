@@ -16,6 +16,8 @@ interface ImportMetaEnv {
   readonly VITE_REVIEW_LOGIN?: string
   /** "1"이면 개발용 로그인 버튼 (개발 서버 dev-login). 운영 빌드에는 넣지 않는다 */
   readonly VITE_DEV_LOGIN?: string
+  /** "1"이면 /admin 을 시연 데이터로 연다 (서버에 운영자용 API 가 생기기 전). 운영 빌드에는 넣지 않는다 */
+  readonly VITE_ADMIN_DEMO?: string
 }
 
 interface ImportMeta {

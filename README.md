@@ -22,6 +22,7 @@ pnpm preview   # 빌드 결과 미리보기
 | `/checkout/success` · `/checkout/fail` | 결제창에서 돌아오는 곳. 성공이면 서버가 승인하고 교재가 열린다 |
 | `/login` · `/signup` · `/auth/kakao/callback` · `/auth/naver/callback` · `/auth/google/callback` | 앱과 같은 소셜 로그인(카카오·구글·애플, 네이버는 숨김), 웹 가입 마무리(약관·닉네임) |
 | `/me` | 내 정보 — 계정(닉네임·응시·로그인 방법), 가진 교재, 선택 동의, 로그아웃 (보기만. 바꾸기·계정 삭제는 앱에서) |
+| `/admin` | 운영자 화면 — 고객센터 문의에 답하기(답을 기다리는 것이 먼저, 먼저 온 순서), 문제·내용 오류 신고 목록. 메뉴에 링크 없음·noindex. 들어오는 길: 웹 로그인(앱과 같은 계정) → 서버가 **마스터 계정**이라고 답해야 열린다(`GET /api/v1/admin/me` 200, 아니면 403 — 프론트 임시안). **서버에 그 확인과 문의·신고 API 가 아직 없어서** 시연 모드(`pnpm dev` 또는 `VITE_ADMIN_DEMO=1`)에서만 시연 데이터로 열리고, 운영 사이트에서는 로그인해도 '준비 중'이다 (`src/lib/admin/`) |
 | `/terms` · `/privacy` · `/refund` | 이용약관·개인정보 처리방침·환불·배송 정책 (앱도 이 주소를 연다). 법률 검토 전 초안 |
 
 - 상품·가격은 `src/data/products.ts`, 색은 `src/index.css`의 `@theme`, 로고는 `src/components/Logo.tsx` 한 곳에서 바꾼다 (지금은 모두 임시).
