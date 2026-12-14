@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { COMPANY } from '../data/company'
+import { useAdminLink } from '../lib/admin/access'
 import { useLoggedIn } from '../lib/auth'
 import { useSmoothAnchors } from '../hooks/useSmoothAnchors'
 import Logo from './Logo'
@@ -16,6 +17,8 @@ const ANCHORS = [
 export default function Layout() {
   const { pathname } = useLocation()
   const loggedIn = useLoggedIn()
+  // 마스터 계정으로 로그인했을 때만 관리자 화면으로 가는 버튼
+  const adminLink = useAdminLink()
   useSmoothAnchors()
   // 페이지를 옮기면 맨 위로. scrollTo의 반환값(최신 Chrome은 Promise)을 effect에서 돌려주면
   // React가 정리 함수로 착각해 화면이 지워지므로, 블록으로 감싸 아무것도 돌려주지 않는다.
@@ -39,6 +42,11 @@ export default function Layout() {
               </nav>
           )}
           <nav className="flex items-center gap-1 sm:gap-2">
+            {adminLink && (
+              <Link to="/admin" className="rounded-lg border border-line px-3 py-2 text-sm font-bold text-ink hover:bg-paper-deep">
+                관리자
+              </Link>
+            )}
             {loggedIn ? (
               <NavLink
                 to="/me"
