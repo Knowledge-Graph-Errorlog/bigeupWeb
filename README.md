@@ -29,6 +29,16 @@ pnpm preview   # 빌드 결과 미리보기
 - 배포: `main`에 머지하면 Vercel이 자동 배포한다 (https://www.bigeup.com — `bigeup-web.vercel.app`은 여기로 보낸다. 로그인·서버 호출은 www.bigeup.com만 허용돼 있다). PR마다 미리보기 주소도 생긴다.
 - 주소가 여러 개인 SPA라 `vercel.json`에서 모든 경로를 `index.html`로 돌려준다.
 
+## 관리자 화면 연동 확인
+
+개발 서버에서 로그인을 허용한 주소를 사용한다. 테스트 전용 계정과 가상 문의 내용만 쓴다. 웹훅이 설정된 서버는 문의·신고를 접수하면 알림을 보낸다.
+
+1. 일반 회원으로 `/admin`에 접근했을 때 권한 안내가 뜨고 문의·신고 목록이 요청되지 않는지 확인한다.
+2. 등록된 운영자 계정으로 다시 로그인한다. 테스트 학생으로 앱에서 문의를 보내고 운영자 웹에서 해당 대화를 선택한다. 선택 전에는 상세 글·연락처를 조회하지 않아야 한다.
+3. 운영자 답장을 보낸 뒤 학생 앱의 대화, 읽음 표시와 웹의 대기 수를 확인한다. 운영 시간 밖에는 연락처 양식과 첫 자동 안내도 확인한다.
+4. 테스트 학생이 접수한 신고를 처리한 뒤 전체 목록에서 되돌리고 미처리 목록에 다시 나타나는지 확인한다.
+5. 운영자 권한이 해제되어 서버가 403을 반환하면 열려 있던 대화와 연락처도 사라져야 한다.
+
 ## 결제·로그인 설정 (`.env.example`)
 - `VITE_API_BASE_URL`: 백엔드 주소. 결제 API는 backend `docs/결제-API.md`, 로그인은 `docs/로그인-API.md`
 - `VITE_GOOGLE_CLIENT_ID` · `VITE_APPLE_SERVICES_ID` · `VITE_KAKAO_REST_KEY`: 없으면 그 로그인 버튼이 안 보인다. 서버 `GOOGLE_CLIENT_IDS` · `APPLE_CLIENT_IDS` · `KAKAO_APP_KEYS`(+`KAKAO_REST_API_KEY`, `KAKAO_WEB_REDIRECT_URIS`)와 짝을 맞춘다
