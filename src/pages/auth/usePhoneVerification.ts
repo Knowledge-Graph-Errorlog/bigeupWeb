@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { sendPhone, verifyPhone, type NextStep } from '../../lib/auth'
+import { getMe, sendPhone, verifyPhone, type NextStep } from '../../lib/auth'
 import { ApiError } from '../../lib/api'
 
 const VALID_SECONDS = 180
@@ -7,6 +7,9 @@ const RESEND_SECONDS = 60
 
 function failure(error: unknown, sending: boolean) {
   if (error instanceof ApiError) {
+    if (error.code === 'PHONE_SEND_LIMIT') return '발송 한도에 도달했어요. 잠시 후 다시 시도해 주세요.'
+    if (error.code === 'PHONE_SEND_FAILED') return '알림톡을 보내지 못했어요. 카카오톡 인증번호를 다시 받아 주세요.'
+    if (error.code === 'PHONE_CODE_INVALID') return '인증번호가 틀렸거나 만료되었습니다. 5회 틀렸다면 인증번호를 다시 받아 주세요.'
     if (error.code === 'PHONE_DUPLICATE') return '이미 다른 계정에 등록된 번호예요. 처음 가입한 소셜 계정으로 로그인해 주세요.'
     if (error.status === 429) return '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
     if (error.status === 0 || error.code === 'NETWORK_ERROR') return '인터넷 연결을 확인해 주세요.'
@@ -64,6 +67,17 @@ export function usePhoneVerification(onVerified: (step: NextStep) => void) {
     setError('')
   }
 
+  // 다른 기기에서 이미 인증했거나 가입 단계가 바뀐 경우 서버 상태를 다시 확인한다.
+  async function handleFailure(e: unknown, sending: boolean) {
+    if (!(e instanceof ApiError) || e.code !== 'PHONE_NOT_REQUIRED') {
+      setError(failure(e, sending))
+      return
+    }
+    const step = await getMe().then((me) => me.nextStep, () => null)
+    if (step && step !== 'PHONE') onVerified(step)
+    else setError('인증 단계를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.')
+  }
+
   async function send() {
     if (!canSend) return
     setBusy('send')
@@ -75,7 +89,7 @@ export function usePhoneVerification(onVerified: (step: NextStep) => void) {
       setNow(at)
       setCode('')
     } catch (e) {
-      setError(failure(e, true))
+      await handleFailure(e, true)
     } finally {
       setBusy(null)
     }
@@ -94,7 +108,7 @@ export function usePhoneVerification(onVerified: (step: NextStep) => void) {
       const result = await verifyPhone(phone, code)
       onVerified(result.nextStep)
     } catch (e) {
-      setError(failure(e, false))
+      await handleFailure(e, false)
     } finally {
       setBusy(null)
     }
