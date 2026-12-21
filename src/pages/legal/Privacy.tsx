@@ -5,6 +5,7 @@ import { COMPANY, SHOW_AI_TOPUP, contactText } from '../../data/company'
 // 항목은 frontend docs/출시-준비.md "앱이 다루는 정보"와 backend 저장 데이터(결제 포함)를 기준으로 썼다. 새 정보를 모으면 같이 고친다.
 const COLLECT = [
   { what: '소셜 계정 회원 식별번호(카카오·구글·애플·네이버)', why: '로그인, 회원 구분', when: '가입할 때' },
+  { what: '회원 인증용 휴대폰 번호', why: '카카오톡 알림톡 인증, 중복 가입 방지', when: '가입할 때 또는 기존 회원이 최초 인증할 때' },
   { what: '닉네임, 응시 구분(고3·N수·기타)', why: '프로필', when: '가입할 때' },
   { what: '약관·선택 동의 기록', why: '동의 확인', when: '가입·설정 변경 때' },
   { what: '공부 기록(고른 답, 채점 결과, 회차, 오답 노트), 손풀이(펜 획)', why: '공부 이어 하기, 기기 바꾸기, 풀이 점검', when: '앱을 쓸 때' },
@@ -23,6 +24,7 @@ const KEEP = [
 ]
 
 const ENTRUST = [
+  { who: '알리고', what: '카카오톡 알림톡 인증번호 발송' },
   { who: '토스페이먼츠(주)', what: '결제 처리, 환불' },
   { who: 'Amazon Web Services', what: '서버, 데이터 저장' },
   { who: 'Anthropic, PBC (미국)', what: 'AI 선생님 답변 생성, 손풀이 읽기 — 질문 내용과 손풀이 그림을 질문할 때마다 전송' },

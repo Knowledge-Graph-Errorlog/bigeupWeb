@@ -1,10 +1,10 @@
 // 웹 로그인: 앱과 같은 소셜 계정 → 같은 서버 출입증 (backend docs/로그인-API.md).
-// 웹에서 결제한 교재가 그 계정으로 앱에서 열린다. 가입(약관·프로필)을 마쳐야 결제 API를 쓸 수 있다.
+// 웹에서 결제한 교재가 그 계정으로 앱에서 열린다. 가입(약관·전화번호 인증·프로필)을 마쳐야 결제 API를 쓸 수 있다.
 import { useSyncExternalStore } from 'react'
 import { api, post, put, tokens, type Tokens } from './api'
 
 export type Provider = 'KAKAO' | 'GOOGLE' | 'APPLE' | 'NAVER' | 'REVIEW'
-export type NextStep = 'TERMS' | 'PROFILE' | 'HOME'
+export type NextStep = 'TERMS' | 'PHONE' | 'PROFILE' | 'HOME'
 export type Exam = 'HIGH3' | 'REPEAT' | 'OTHER'
 
 type LoginResponse = Tokens & { nextStep: NextStep }
@@ -69,6 +69,9 @@ export const getMe = () => api<Me>('/api/v1/members/me')
 export type TermsAgreement = { service: boolean; privacy: boolean; over14: boolean; questions: boolean; marketing: boolean }
 
 export const putTerms = (t: TermsAgreement) => put<{ nextStep: NextStep }>('/api/v1/members/me/terms', t)
+export const sendPhone = (phone: string) => post<void>('/api/v1/members/me/phone/send', { phone })
+export const verifyPhone = (phone: string, code: string) =>
+  post<{ nextStep: NextStep }>('/api/v1/members/me/phone/verify', { phone, code })
 export const putProfile = (nickname: string, exam: Exam) =>
   put<{ nextStep: NextStep }>('/api/v1/members/me/profile', { nickname, exam })
 

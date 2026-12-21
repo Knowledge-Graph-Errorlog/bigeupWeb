@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '../../lib/api'
-import { getMe, putProfile, putTerms, safeNext, useLoggedIn, type Exam, type TermsAgreement } from '../../lib/auth'
+import { PhoneForm } from './PhoneForm'
+import { type NextStep, getMe, putProfile, putTerms, safeNext, useLoggedIn, type Exam, type TermsAgreement } from '../../lib/auth'
 
-// 웹 가입 마무리: 앱 가입 화면과 같은 약관 5개(필수 3) + 닉네임·응시 (backend 로그인-API 5·6번).
+// 웹 가입 마무리: 앱 가입 화면과 같은 약관 5개(필수 3) + 전화번호 인증 + 닉네임·응시 (backend 로그인-API 5·6번).
 const TERMS: { key: keyof TermsAgreement; label: string; required: boolean; to?: string }[] = [
   { key: 'service', label: '이용약관', required: true, to: '/terms' },
   { key: 'privacy', label: '개인정보 수집·이용', required: true, to: '/privacy' },
@@ -24,7 +25,7 @@ export default function Signup() {
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
   const navigate = useNavigate()
-  const [step, setStep] = useState<'loading' | 'TERMS' | 'PROFILE'>('loading')
+  const [step, setStep] = useState<'loading' | Exclude<NextStep, 'HOME'>>('loading')
   const [checks, setChecks] = useState(NONE)
   const [nickname, setNickname] = useState('')
   const [exam, setExam] = useState<Exam>('HIGH3')
@@ -35,21 +36,33 @@ export default function Signup() {
 
   useEffect(() => {
     if (!loggedIn) return
+    let active = true
     getMe()
-      .then((me) => (me.nextStep === 'HOME' ? navigate(next, { replace: true }) : setStep(me.nextStep)))
-      .catch(() => navigate(`/login?next=${encodeURIComponent(next)}`, { replace: true }))
+      .then((me) => {
+        if (!active) return
+        if (me.nextStep === 'HOME') navigate(next, { replace: true })
+        else setStep(me.nextStep)
+      })
+      .catch(() => {
+        if (active) setError('가입 정보를 불러오지 못했어요. 새로고침해 주세요.')
+      })
+    return () => { active = false }
   }, [loggedIn, navigate, next])
 
   const all = TERMS.every((t) => checks[t.key])
   const canGo = TERMS.every((t) => !t.required || checks[t.key])
+
+  function advance(step: NextStep) {
+    if (step === 'HOME') navigate(next, { replace: true })
+    else setStep(step)
+  }
 
   const submitTerms = async () => {
     setBusy(true)
     setError('')
     try {
       const res = await putTerms(checks)
-      if (res.nextStep === 'HOME') navigate(next, { replace: true })
-      else setStep('PROFILE')
+      advance(res.nextStep)
     } catch {
       setError('저장하지 못했어요. 다시 시도해 주세요.')
     } finally {
@@ -61,8 +74,8 @@ export default function Signup() {
     setBusy(true)
     setError('')
     try {
-      await putProfile(nickname.trim(), exam)
-      navigate(next, { replace: true })
+      const res = await putProfile(nickname.trim(), exam)
+      advance(res.nextStep)
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'NICKNAME_DUPLICATE' ? '이미 쓰는 닉네임이에요' : '저장하지 못했어요. 다시 시도해 주세요.')
     } finally {
@@ -71,7 +84,9 @@ export default function Signup() {
   }
 
   if (!loggedIn) return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
-  if (step === 'loading') return <p className="py-24 text-center text-ink-soft">불러오는 중이에요…</p>
+  if (step === 'loading') return <p className="py-24 text-center text-ink-soft">{error || '불러오는 중이에요…'}</p>
+
+  if (step === 'PHONE') return <PhoneForm onVerified={advance} />
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
