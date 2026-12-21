@@ -115,7 +115,8 @@ export async function api<T>(path: string, init: RequestInit = {}, auth = true):
     throw err
   }
   if (res.status === 204) return undefined as T
-  return (await res.json()) as T
+  const body = await res.text()
+  return (body ? JSON.parse(body) : undefined) as T
 }
 
 export const post = <T>(path: string, body: unknown, auth = true) =>
