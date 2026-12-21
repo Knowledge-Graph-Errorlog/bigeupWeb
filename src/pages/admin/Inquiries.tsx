@@ -1,87 +1,44 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { getAdminApi } from '../../lib/admin'
-import { orderThreads, phoneText, shortTime, waitedText, waitingSince } from '../../lib/admin/rules'
-import type { SupportMessage, SupportThread } from '../../lib/admin/types'
+import { useEffect, useRef, useState } from 'react'
+import { ApiError } from '../../lib/api'
+import { usePage } from './usePage'
+import { phoneText, shortTime, waitedText } from '../../lib/admin/rules'
+import type { AdminApi, SupportMessage, SupportThread } from '../../lib/admin/types'
 
 /** 새 문의를 확인하는 간격 */
 const POLL_MS = 5000
 const REPLY_MAX = 1000
 
-/**
- * 고객센터 문의: 왼쪽에 대화 목록(답을 기다리는 것이 먼저, 먼저 온 순서), 오른쪽에 고른 대화와 답장 칸.
- * 운영 시작 때 밤사이 쌓인 문의를 위에서부터 차례로 처리하면 된다.
- */
-export default function Inquiries({ onCount }: { onCount: (waiting: number) => void }) {
-  const [threads, setThreads] = useState<SupportThread[] | null>(null)
-  const [failed, setFailed] = useState(false)
+type Props = { admin: AdminApi; visible: boolean; onCount: (waiting: number) => void }
+
+export default function Inquiries({ admin, visible, onCount }: Props) {
+  const page = usePage(admin.threads, true, POLL_MS)
   const [picked, setPicked] = useState<string | null>(null)
-  const [onlyWaiting, setOnlyWaiting] = useState(false)
-  const [now, setNow] = useState(() => Date.now())
-
-  const load = useCallback(
-    () =>
-      getAdminApi()
-        .threads()
-        .then(
-          (ts) => {
-            setThreads(ts)
-            setFailed(false)
-            setNow(Date.now())
-          },
-          () => setFailed(true),
-        ),
-    [],
-  )
-
+  const waiting = page.data?.waitingCount
   useEffect(() => {
-    void load()
-    const timer = setInterval(() => void load(), POLL_MS)
-    return () => clearInterval(timer)
-  }, [load])
-
-  const ordered = useMemo(() => orderThreads(threads ?? []), [threads])
-  const waiting = ordered.filter((t) => waitingSince(t) !== null).length
-  useEffect(() => onCount(waiting), [waiting, onCount])
-
-  const shown = onlyWaiting ? ordered.filter((t) => waitingSince(t) !== null) : ordered
-  // 고른 것이 없으면 맨 위(가장 오래 기다린) 대화
-  const current = ordered.find((t) => t.memberId === picked) ?? shown[0] ?? null
-
-  const reply = async (text: string) => {
-    if (!current) return false
-    // 답한 뒤에도 이 대화에 머문다 (안 그러면 맨 위의 다음 문의로 넘어가 보낸 답이 안 보인다)
-    setPicked(current.memberId)
-    try {
-      const m = await getAdminApi().reply(current.memberId, text)
-      setThreads((ts) => ts && ts.map((t) => (t.memberId === current.memberId ? { ...t, messages: [...t.messages, m] } : t)))
-      return true
-    } catch {
-      return false
-    }
-  }
-
-  if (failed && !threads) return <Notice text="문의를 불러오지 못했어요" action="다시 시도" onAction={() => void load()} />
-  if (!threads) return <Notice text="불러오는 중…" />
+    if (waiting !== undefined) onCount(waiting)
+  }, [waiting, onCount])
+  const onlyWaiting = page.filter === true
+  const shown = page.data?.threads
+  const now = Date.now()
 
   return (
     <div className="flex h-full">
       <aside className="flex w-[340px] flex-none flex-col border-r border-line bg-white">
         <div className="flex flex-none items-center justify-between border-b border-line px-4 py-3">
           <span>
-            답을 기다림 <b className="tabular-nums text-pen">{waiting}</b>
-            <span className="text-ink-faint"> / 전체 {ordered.length}</span>
+            답을 기다림 <b className="tabular-nums text-pen">{waiting ?? '–'}</b>
           </span>
           <label className="flex items-center gap-1.5 text-sm text-ink-soft">
-            <input type="checkbox" checked={onlyWaiting} onChange={(e) => setOnlyWaiting(e.target.checked)} />
+            <input type="checkbox" checked={onlyWaiting} onChange={(e) => page.setFilter(e.target.checked ? true : undefined)} />
             기다리는 것만
           </label>
         </div>
         <ul aria-label="문의 목록" className="min-h-0 flex-1 overflow-y-auto">
-          {shown.length === 0 && <li className="px-4 py-10 text-center text-ink-faint">{onlyWaiting ? '기다리는 문의가 없어요' : '문의가 없어요'}</li>}
-          {shown.map((t) => {
-            const since = waitingSince(t)
-            const last = t.messages.filter((m) => m.from !== 'SYSTEM').at(-1)
-            const on = current?.memberId === t.memberId
+          {!shown && <li className="px-4 py-10 text-center text-ink-faint">{page.failed ? '문의를 불러오지 못했어요' : '불러오는 중…'}</li>}
+          {shown?.length === 0 && <li className="px-4 py-10 text-center text-ink-faint">{onlyWaiting ? '기다리는 문의가 없어요' : '문의가 없어요'}</li>}
+          {shown?.map((t) => {
+            const since = t.waitingSince
+            const on = picked === t.memberId
             return (
               <li key={t.memberId}>
                 <button
@@ -99,16 +56,85 @@ export default function Inquiries({ onCount }: { onCount: (waiting: number) => v
                     )}
                   </div>
                   <p className="mt-1 truncate text-sm text-ink-soft">
-                    {last?.from === 'STAFF' && <span className="text-ink-faint">나: </span>}
-                    {last?.text ?? ''}
+                    {t.lastFrom === 'STAFF' && <span className="text-ink-faint">나: </span>}
+                    {t.lastText}
                   </p>
                 </button>
               </li>
             )
           })}
         </ul>
+        {page.controls}
       </aside>
-      {current ? <Conversation key={current.memberId} thread={current} onReply={reply} /> : <Notice text="문의를 고르면 대화가 보여요" />}
+      {picked ? (
+        <Detail key={picked} memberId={picked} admin={admin} visible={visible} refresh={page.refresh} />
+      ) : <Notice text="문의를 고르면 대화가 보여요" />}
+    </div>
+  )
+}
+
+function mergeMessages(current: SupportMessage[], incoming: SupportMessage[]) {
+  if (!incoming.length) return current
+  const byId = new Map([...current, ...incoming].map((m) => [m.id, m]))
+  return [...byId.values()].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }))
+}
+
+// 연락처는 선택한 대화에서만 조회한다. 다른 대화로 옮기면 글과 답장 초안도 분리한다.
+function Detail({ memberId, admin, visible, refresh }: Omit<Props, 'onCount'> & { memberId: string; refresh: () => void }) {
+  const [thread, setThread] = useState<SupportThread>()
+  const [failed, setFailed] = useState(false)
+  const [missing, setMissing] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const lastRead = useRef<string | undefined>(undefined)
+
+  useEffect(() => {
+    if (!visible || missing) return
+    let active = true
+    let timer: ReturnType<typeof setTimeout>
+    async function poll() {
+      try {
+        const detail = await admin.messages(memberId, lastRead.current)
+        if (!active) return
+        // 답장 전송 도중 도착한 학생 글을 건너뛰지 않도록 조회 응답만 커서를 옮긴다.
+        lastRead.current = detail.messages.at(-1)?.id ?? lastRead.current
+        setThread((prev) => ({ ...detail, messages: mergeMessages(prev?.messages ?? [], detail.messages) }))
+        setFailed(false)
+      } catch (e) {
+        if (!active) return
+        if (e instanceof ApiError && e.status === 404) {
+          setMissing(true)
+          return
+        }
+        setFailed(true)
+      }
+      timer = setTimeout(poll, POLL_MS)
+    }
+    void poll()
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [memberId, admin, visible, missing, retry])
+
+  const reply = async (text: string) => {
+    try {
+      const m = await admin.reply(memberId, text)
+      setThread((prev) => prev && { ...prev, messages: mergeMessages(prev.messages, [m]) })
+      refresh()
+      return true
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) setMissing(true)
+      return false
+    }
+  }
+  if (missing) return <Notice text="더 이상 볼 수 없는 대화예요" />
+  if (!thread) return failed
+    ? <Notice text="대화를 불러오지 못했어요" action="다시 시도" onAction={() => setRetry((v) => v + 1)} />
+    : <Notice text="불러오는 중…" />
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      {failed && <p role="alert" className="px-6 py-2 text-pen">새 글을 확인하지 못했어요. 잠시 뒤 다시 확인합니다.</p>}
+      <Conversation thread={thread} onReply={reply} />
     </div>
   )
 }
@@ -136,7 +162,7 @@ function Conversation({ thread, onReply }: { thread: SupportThread; onReply: (te
   }
 
   return (
-    <section aria-label={`${thread.nickname} 문의`} className="flex min-w-0 flex-1 flex-col">
+    <section aria-label={`${thread.nickname} 문의`} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex flex-none flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-white px-6 py-3">
         <b className="text-lg">{thread.nickname}</b>
         {thread.contact ? (
@@ -159,12 +185,13 @@ function Conversation({ thread, onReply }: { thread: SupportThread; onReply: (te
           <textarea
             aria-label="답장"
             value={text}
+            readOnly={sending}
             maxLength={REPLY_MAX}
             rows={3}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               // ⌘/Ctrl + Enter 로 보내기 (Enter 는 줄바꿈 — 긴 답을 쓰기 편하게)
-              if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
+              if (e.nativeEvent.isComposing || e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
               e.preventDefault()
               void send()
             }}

@@ -1,7 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
-import { adminDemo, checkAdmin, type AdminAccess } from '../../lib/admin'
-import { hasServer } from '../../lib/api'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link, Navigate } from 'react-router'
+import { adminDemo, checkAdmin, createAdminApi, type AdminAccess } from '../../lib/admin'
 import { logout, useLoggedIn } from '../../lib/auth'
 import Inquiries from './Inquiries'
 import Reports from './Reports'
@@ -13,16 +12,11 @@ const TABS: { key: Tab; name: string }[] = [
   { key: 'reports', name: '오류 신고' },
 ]
 
-/**
- * /admin — 운영자 화면: 고객센터 문의에 답하기, 문제·내용 오류 신고 보기.
- * 랜딩 메뉴에는 링크가 없고 검색에도 안 잡히게 한다 (noindex).
- * 들어오는 길: 웹의 보통 로그인(앱과 같은 계정) → 서버가 **마스터 계정**이라고 답해야 열린다 (lib/admin checkAdmin).
- * 서버에 그 확인이 아직 없어서, 지금은 시연 모드(pnpm dev · VITE_ADMIN_DEMO=1)에서만 시연 데이터로 열리고 운영 사이트에서는 '준비 중'이다.
- */
+/** 운영자 전용 문의·신고 화면. 운영자 등록은 교재 마스터 권한과 별개다. */
 export default function Admin() {
   const [tab, setTab] = useState<Tab>('inquiries')
   // 탭마다 '답을 기다림 · 처리 전' 수
-  const [counts, setCounts] = useState<Record<Tab, number>>({ inquiries: 0, reports: 0 })
+  const [counts, setCounts] = useState<Record<Tab, number | string>>({ inquiries: 0, reports: 0 })
 
   // 검색 엔진에 안 잡히게
   useEffect(() => {
@@ -40,8 +34,10 @@ export default function Admin() {
 
   const loggedIn = useLoggedIn()
   // 서버 없이 개발할 때(시연)는 로그인할 곳이 없어서 바로 연다
-  const noServerDemo = adminDemo() && !hasServer()
+  const noServerDemo = adminDemo()
   const [access, setAccess] = useState<AdminAccess | 'checking'>('checking')
+  const admin = useMemo(() => createAdminApi(setAccess), [])
+  const [retry, setRetry] = useState(0)
   useEffect(() => {
     if (!loggedIn || noServerDemo) return
     let alive = true
@@ -51,12 +47,12 @@ export default function Admin() {
     return () => {
       alive = false
     }
-  }, [loggedIn, noServerDemo])
+  }, [loggedIn, noServerDemo, retry])
 
   if (!noServerDemo) {
     if (!loggedIn || access === 'login')
       return (
-        <Gate title="운영자 로그인이 필요해요" text="마스터 계정으로 로그인하면 관리자 화면이 열려요.">
+        <Gate title="운영자 로그인이 필요해요" text="운영자로 등록된 구글 계정으로 로그인해 주세요.">
           <Link to="/login?next=/admin" className="rounded-xl bg-seal px-5 py-3 font-bold text-white">
             로그인
           </Link>
@@ -65,14 +61,21 @@ export default function Admin() {
     if (access === 'checking') return <Gate title="확인하는 중…" />
     if (access === 'forbidden')
       return (
-        <Gate title="이 계정으로는 볼 수 없어요" text="관리자 화면은 마스터 계정만 볼 수 있어요. 마스터 계정으로 다시 로그인해 주세요.">
+        <Gate title="이 계정으로는 볼 수 없어요" text="운영자로 등록된 구글 계정으로 다시 로그인해 주세요.">
           <button type="button" onClick={() => void logout()} className="rounded-xl bg-seal px-5 py-3 font-bold text-white">
             로그아웃하고 다시 로그인
           </button>
         </Gate>
       )
-    // 서버에 운영자 확인이 아직 없다: 시연 모드에서만 시연 데이터로 연다
-    if (access === 'unready' && !adminDemo()) return <Gate title="관리자 화면은 준비 중이에요" text="서버에 운영자 확인이 연결되면 열려요." />
+    if (access === 'signup') return <Navigate to="/signup?next=/admin" replace />
+    if (access === 'unready')
+      return (
+        <Gate title="운영자 권한을 확인하지 못했어요">
+          <button type="button" onClick={() => setRetry((n) => n + 1)} className="rounded-xl bg-seal px-5 py-3 font-bold text-white">
+            다시 시도
+          </button>
+        </Gate>
+      )
   }
 
   return (
@@ -89,11 +92,12 @@ export default function Admin() {
               className={'rounded-lg px-4 py-2 ' + (tab === t.key ? 'bg-ink font-bold text-white' : 'text-ink-soft hover:bg-[#f1f0eb]')}
             >
               {t.name}
-              {counts[t.key] > 0 && <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ' + (tab === t.key ? 'bg-white text-ink' : 'bg-pen text-white')}>{counts[t.key]}</span>}
+              {Boolean(counts[t.key]) && <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ' + (tab === t.key ? 'bg-white text-ink' : 'bg-pen text-white')}>{counts[t.key]}</span>}
             </button>
           ))}
         </nav>
-        <span className="ml-auto rounded-md bg-[#fff4d6] px-3 py-1 text-sm text-[#7a5a00]">시연 데이터 — 서버에 연결되지 않았어요. 새로 고치면 처음으로 돌아가요</span>
+        <div className="ml-auto" />
+        {noServerDemo && <span className="rounded-md bg-[#fff4d6] px-3 py-1 text-sm text-[#7a5a00]">시연 데이터 — 서버에 연결되지 않았어요. 새로 고치면 처음으로 돌아가요</span>}
         {loggedIn && (
           <button type="button" onClick={() => void logout()} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink-soft">
             로그아웃
@@ -103,10 +107,10 @@ export default function Admin() {
       <main className="min-h-0 flex-1">
         {/* 두 탭 모두 그려 두고 가린다: 다른 탭에 다녀와도 고른 대화·쓰던 답이 남고, 숫자도 계속 맞는다 */}
         <div className={tab === 'inquiries' ? 'h-full' : 'hidden'}>
-          <Inquiries onCount={(n) => setCounts((c) => (c.inquiries === n ? c : { ...c, inquiries: n }))} />
+          <Inquiries admin={admin} visible={tab === 'inquiries'} onCount={(n) => setCounts((c) => (c.inquiries === n ? c : { ...c, inquiries: n }))} />
         </div>
         <div className={tab === 'reports' ? 'h-full' : 'hidden'}>
-          <Reports onCount={(n) => setCounts((c) => (c.reports === n ? c : { ...c, reports: n }))} />
+          <Reports admin={admin} onCount={(n) => setCounts((c) => (c.reports === n ? c : { ...c, reports: n }))} />
         </div>
       </main>
     </div>
