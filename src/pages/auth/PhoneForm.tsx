@@ -31,15 +31,20 @@ export function PhoneForm({ onVerified }: { onVerified: (step: NextStep) => void
             <label htmlFor="code" className="mt-5 block text-sm font-bold">인증번호</label>
             <div className="relative mt-2">
               <input ref={codeInput} id="code" inputMode="numeric" autoComplete="one-time-code" placeholder="숫자 6자리"
-                className={field + ' pr-20 tracking-widest'} value={v.code} disabled={!!v.busy || !v.remaining}
+                className={field + ' pr-20 tracking-widest'} value={v.code} disabled={!!v.busy || v.exhausted || !v.remaining}
                 onChange={(e) => v.changeCode(e.target.value)} />
-              <span role="timer" aria-label="남은 시간" className="absolute top-1/2 right-4 -translate-y-1/2 text-seal-deep tabular-nums">
-                {v.timer}
-              </span>
+              {!v.exhausted && (
+                <span role="timer" aria-label="남은 시간" className="absolute top-1/2 right-4 -translate-y-1/2 text-seal-deep tabular-nums">
+                  {v.timer}
+                </span>
+              )}
             </div>
-            <p role="status" className="mt-2 text-sm text-ink-soft">
-              {v.remaining ? '알림톡을 보냈어요. 3분 안에 입력해 주세요.' : '인증 시간이 지났어요. 인증번호를 다시 받아 주세요.'}
-            </p>
+            {!v.error && (
+              <p role="status" className="mt-2 text-sm text-ink-soft">
+                {v.exhausted ? '5회 틀려 이 인증번호는 사용할 수 없어요. 새 인증번호를 받아 주세요.'
+                  : v.remaining ? '알림톡을 보냈어요. 3분 안에 입력해 주세요.' : '인증 시간이 지났어요. 인증번호를 다시 받아 주세요.'}
+              </p>
+            )}
           </>
         )}
         {v.error && <p role="alert" className="mt-3 text-sm text-seal-deep">{v.error}</p>}
