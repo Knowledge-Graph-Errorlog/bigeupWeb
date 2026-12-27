@@ -8,6 +8,7 @@ import CodeCallback from './pages/auth/CodeCallback'
 import GoogleCallback from './pages/auth/GoogleCallback'
 import Login from './pages/auth/Login'
 import Signup from './pages/auth/Signup'
+import DeleteAccount from './pages/DeleteAccount'
 import Landing from './pages/Landing'
 import MyPage from './pages/MyPage'
 import NotFound from './pages/NotFound'
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="checkout/:id" element={<Checkout />} />
           <Route path="login" element={<Login />} />
           <Route path="signup" element={<Signup />} />
+          <Route path="delete-account" element={<DeleteAccount />} />
           <Route path="me" element={<MyPage />} />
           <Route path="auth/kakao/callback" element={<CodeCallback provider="kakao" />} />
           <Route path="auth/naver/callback" element={<CodeCallback provider="naver" />} />

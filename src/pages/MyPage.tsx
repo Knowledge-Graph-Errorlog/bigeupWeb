@@ -9,7 +9,7 @@ const EXAM: Record<Exam, string> = { HIGH3: '고3', REPEAT: 'N수', OTHER: '기�
 const PROVIDER: Record<string, string> = { KAKAO: '카카오', GOOGLE: '구글', APPLE: 'Apple', NAVER: '네이버', REVIEW: '테스트 계정 (아이디 로그인)', DEV: '개발용 로그인' }
 
 // 내 정보: 계정(닉네임·응시·로그인 방법), 가진 교재, 선택 동의, 로그아웃.
-// 닉네임·동의 바꾸기와 계정 삭제는 앱 설정 › 계정에서 한다 (웹은 보기만).
+// 닉네임·동의 변경은 앱 설정 › 계정에서 한다.
 export default function MyPage() {
   const loggedIn = useLoggedIn()
   const navigate = useNavigate()
@@ -107,11 +107,12 @@ export default function MyPage() {
             <dt>마케팅 정보 수신</dt>
             <dd className="font-bold">{me.consents.marketing ? '동의함' : '동의 안 함'}</dd>
           </dl>
-          <p className="mt-4 text-sm text-ink-soft">닉네임과 동의는 앱의 설정 › 계정에서 바꿀 수 있어요. 계정 삭제도 앱에서 할 수 있어요.</p>
+          <p className="mt-4 text-sm text-ink-soft">닉네임과 동의는 앱의 설정 › 계정에서 바꿀 수 있어요.</p>
         </Card>
       )}
 
       <Card title="도움이 필요할 때">
+        <Link to="/delete-account" className="mb-3 inline-block text-sm text-ink-soft underline">계정 삭제</Link>
         <p className="text-sm leading-relaxed text-ink-soft">
           결제·환불 문의는 고객센터 {COMPANY.phone}로 연락해 주세요.{' '}
           <Link to="/refund" className="underline">

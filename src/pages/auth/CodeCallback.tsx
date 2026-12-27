@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { afterLogin, loginWithKakaoCode, loginWithNaverCode, safeNext } from '../../lib/auth'
+import { DELETE_LOGIN, DELETE_PATH, afterLogin, loginWithKakaoCode, loginWithNaverCode, safeNext } from '../../lib/auth'
 import { appReturnUrl, codeRedirectUri, takeCodeState, type CodeProvider } from '../../lib/social'
 
 const NAME: Record<CodeProvider, string> = { kakao: '카카오', naver: '네이버' }
@@ -10,7 +10,7 @@ const LOGIN = { kakao: loginWithKakaoCode, naver: loginWithNaverCode }
 export default function CodeCallback({ provider }: { provider: CodeProvider }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ message: string; retry: string } | null>(null)
   const once = useRef(false)
   const name = NAME[provider]
   // 태블릿 앱이 연 로그인이면 코드를 쓰지 않고 앱으로 돌려보낸다 (lib/social.ts appReturnUrl)
@@ -25,17 +25,18 @@ export default function CodeCallback({ provider }: { provider: CodeProvider }) {
     }
     const { ok, next } = takeCodeState(provider, params.get('state'))
     const code = params.get('code')
+    const fail = (message: string) => setError({ message, retry: next === DELETE_PATH ? DELETE_LOGIN : '/login' })
     if (params.get('error') || !code) {
-      setError(params.get('error') === 'access_denied' ? `${name} 로그인을 취소했어요.` : `${name} 로그인에 실패했어요.`)
+      fail(params.get('error') === 'access_denied' ? `${name} 로그인을 취소했어요.` : `${name} 로그인에 실패했어요.`)
       return
     }
     if (!ok) {
-      setError('로그인 요청이 올바르지 않아요. 다시 시도해 주세요.')
+      fail('로그인 요청이 올바르지 않아요. 다시 시도해 주세요.')
       return
     }
     LOGIN[provider](code, codeRedirectUri(provider))
       .then((step) => navigate(afterLogin(step, safeNext(next)), { replace: true }))
-      .catch(() => setError(`${name} 로그인에 실패했어요. 다시 시도해 주세요.`))
+      .catch(() => fail(`${name} 로그인에 실패했어요. 다시 시도해 주세요.`))
   }, [appUrl, name, navigate, params, provider])
 
   // 앱으로 자동으로 안 넘어가는 브라우저(안드로이드 크롬 등)를 위해 누르는 버튼도 둔다
@@ -53,8 +54,8 @@ export default function CodeCallback({ provider }: { provider: CodeProvider }) {
     <div className="mx-auto max-w-md px-4 py-24 text-center">
       {error ? (
         <>
-          <p className="font-bold">{error}</p>
-          <Link to="/login" className="mt-6 inline-block rounded-xl bg-seal px-5 py-3 font-bold text-white">
+          <p className="font-bold">{error.message}</p>
+          <Link to={error.retry} className="mt-6 inline-block rounded-xl bg-seal px-5 py-3 font-bold text-white">
             다시 로그인
           </Link>
         </>

@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import LegalPage, { Article, Items } from '../../components/LegalPage'
 import { COMPANY, SHOW_AI_TOPUP, contactText } from '../../data/company'
 
@@ -101,7 +102,10 @@ export default function Privacy() {
         <Items>
           <li>이용자는 언제든지 자신의 개인정보를 열람, 정정, 삭제, 처리 정지하도록 요청할 수 있습니다.</li>
           <li>선택 동의(질문 내용 저장·분석, 마케팅)는 앱의 설정 › 계정에서 켜고 끌 수 있습니다.</li>
-          <li>계정 삭제는 앱의 설정 › 계정에서 바로 할 수 있습니다.</li>
+          <li>
+            앱의 설정 › 계정 또는 <Link to="/delete-account" className="font-bold underline">웹 계정 삭제 페이지</Link>에서
+            직접 계정을 삭제할 수 있습니다.
+          </li>
         </Items>
       </Article>
 
