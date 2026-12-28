@@ -2,22 +2,10 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
 import { adminDemo, checkAdmin, createAdminApi, type AdminAccess } from '../../lib/admin'
 import { logout, useLoggedIn } from '../../lib/auth'
-import Inquiries from './Inquiries'
-import Reports from './Reports'
+import Console from './Console'
 
-type Tab = 'inquiries' | 'reports'
-
-const TABS: { key: Tab; name: string }[] = [
-  { key: 'inquiries', name: '고객센터 문의' },
-  { key: 'reports', name: '오류 신고' },
-]
-
-/** 운영자 전용 문의·신고 화면. 운영자 등록은 교재 마스터 권한과 별개다. */
+/** 운영자 콘솔. 운영자 등록은 교재 마스터 권한과 별개다. */
 export default function Admin() {
-  const [tab, setTab] = useState<Tab>('inquiries')
-  // 탭마다 '답을 기다림 · 처리 전' 수
-  const [counts, setCounts] = useState<Record<Tab, number | string>>({ inquiries: 0, reports: 0 })
-
   // 검색 엔진에 안 잡히게
   useEffect(() => {
     const meta = document.createElement('meta')
@@ -78,43 +66,7 @@ export default function Admin() {
       )
   }
 
-  return (
-    <div className="flex h-dvh min-w-[960px] flex-col bg-[#f4f4f1] text-[15px] text-ink">
-      <header className="flex flex-none items-center gap-6 border-b border-line bg-white px-6 py-3">
-        <b className="text-lg">기출비급 관리자</b>
-        <nav aria-label="관리자 메뉴" className="flex gap-1">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              aria-current={tab === t.key ? 'page' : undefined}
-              onClick={() => setTab(t.key)}
-              className={'rounded-lg px-4 py-2 ' + (tab === t.key ? 'bg-ink font-bold text-white' : 'text-ink-soft hover:bg-[#f1f0eb]')}
-            >
-              {t.name}
-              {Boolean(counts[t.key]) && <span className={'ml-2 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ' + (tab === t.key ? 'bg-white text-ink' : 'bg-pen text-white')}>{counts[t.key]}</span>}
-            </button>
-          ))}
-        </nav>
-        <div className="ml-auto" />
-        {noServerDemo && <span className="rounded-md bg-[#fff4d6] px-3 py-1 text-sm text-[#7a5a00]">시연 데이터 — 서버에 연결되지 않았어요. 새로 고치면 처음으로 돌아가요</span>}
-        {loggedIn && (
-          <button type="button" onClick={() => void logout()} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink-soft">
-            로그아웃
-          </button>
-        )}
-      </header>
-      <main className="min-h-0 flex-1">
-        {/* 두 탭 모두 그려 두고 가린다: 다른 탭에 다녀와도 고른 대화·쓰던 답이 남고, 숫자도 계속 맞는다 */}
-        <div className={tab === 'inquiries' ? 'h-full' : 'hidden'}>
-          <Inquiries admin={admin} visible={tab === 'inquiries'} onCount={(n) => setCounts((c) => (c.inquiries === n ? c : { ...c, inquiries: n }))} />
-        </div>
-        <div className={tab === 'reports' ? 'h-full' : 'hidden'}>
-          <Reports admin={admin} onCount={(n) => setCounts((c) => (c.reports === n ? c : { ...c, reports: n }))} />
-        </div>
-      </main>
-    </div>
-  )
+  return <Console admin={admin} denied={setAccess} />
 }
 
 /** 관리자 화면에 들어가기 전 안내 (로그인·권한 없음·준비 중) */

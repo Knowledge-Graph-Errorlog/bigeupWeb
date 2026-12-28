@@ -8,21 +8,18 @@ import type { AdminApi, SupportMessage, SupportThread } from '../../lib/admin/ty
 const POLL_MS = 5000
 const REPLY_MAX = 1000
 
-type Props = { admin: AdminApi; visible: boolean; onCount: (waiting: number) => void }
+type Props = { viewMember: (id: string) => void; admin: AdminApi; visible: boolean; onChange: () => void }
 
-export default function Inquiries({ admin, visible, onCount }: Props) {
+export default function Inquiries({ admin, visible, onChange, viewMember }: Props) {
   const page = usePage(admin.threads, true, POLL_MS)
   const [picked, setPicked] = useState<string | null>(null)
   const waiting = page.data?.waitingCount
-  useEffect(() => {
-    if (waiting !== undefined) onCount(waiting)
-  }, [waiting, onCount])
   const onlyWaiting = page.filter === true
   const shown = page.data?.threads
   const now = Date.now()
 
   return (
-    <div className="flex h-full">
+    <div className="inbox flex h-full" data-picked={!!picked}>
       <aside className="flex w-[340px] flex-none flex-col border-r border-line bg-white">
         <div className="flex flex-none items-center justify-between border-b border-line px-4 py-3">
           <span>
@@ -67,7 +64,20 @@ export default function Inquiries({ admin, visible, onCount }: Props) {
         {page.controls}
       </aside>
       {picked ? (
-        <Detail key={picked} memberId={picked} admin={admin} visible={visible} refresh={page.refresh} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <button type="button" className="back-to-inbox" onClick={() => setPicked(null)}>← 문의 목록</button>
+          <Detail
+            viewMember={viewMember}
+            key={picked}
+            memberId={picked}
+            admin={admin}
+            visible={visible}
+            refresh={() => {
+              page.refresh()
+              onChange()
+            }}
+          />
+        </div>
       ) : <Notice text="문의를 고르면 대화가 보여요" />}
     </div>
   )
@@ -80,7 +90,7 @@ function mergeMessages(current: SupportMessage[], incoming: SupportMessage[]) {
 }
 
 // 연락처는 선택한 대화에서만 조회한다. 다른 대화로 옮기면 글과 답장 초안도 분리한다.
-function Detail({ memberId, admin, visible, refresh }: Omit<Props, 'onCount'> & { memberId: string; refresh: () => void }) {
+function Detail({ memberId, admin, visible, refresh, viewMember }: Omit<Props, 'onChange'> & { memberId: string; refresh: () => void }) {
   const [thread, setThread] = useState<SupportThread>()
   const [failed, setFailed] = useState(false)
   const [missing, setMissing] = useState(false)
@@ -134,12 +144,12 @@ function Detail({ memberId, admin, visible, refresh }: Omit<Props, 'onCount'> & 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {failed && <p role="alert" className="px-6 py-2 text-pen">새 글을 확인하지 못했어요. 잠시 뒤 다시 확인합니다.</p>}
-      <Conversation thread={thread} onReply={reply} />
+      <Conversation thread={thread} onReply={reply} viewMember={viewMember} />
     </div>
   )
 }
 
-function Conversation({ thread, onReply }: { thread: SupportThread; onReply: (text: string) => Promise<boolean> }) {
+function Conversation({ thread, onReply, viewMember }: { viewMember: Props['viewMember']; thread: SupportThread; onReply: (text: string) => Promise<boolean> }) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(false)
@@ -165,6 +175,7 @@ function Conversation({ thread, onReply }: { thread: SupportThread; onReply: (te
     <section aria-label={`${thread.nickname} 문의`} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex flex-none flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-white px-6 py-3">
         <b className="text-lg">{thread.nickname}</b>
+        <button className="ml-2 text-sm text-pen underline" onClick={() => viewMember(thread.memberId)}>회원 상세</button>
         {thread.contact ? (
           <dl className="flex flex-wrap gap-x-5 text-sm text-ink-soft">
             <Field name="이름" value={thread.contact.name} />

@@ -22,7 +22,7 @@ pnpm preview   # 빌드 결과 미리보기
 | `/checkout/success` · `/checkout/fail` | 결제창에서 돌아오는 곳. 성공이면 서버가 승인하고 교재가 열린다 |
 | `/login` · `/signup` · `/auth/kakao/callback` · `/auth/naver/callback` · `/auth/google/callback` | 앱과 같은 소셜 로그인(카카오·구글·애플, 네이버는 숨김), 웹 가입 마무리(약관·닉네임) |
 | `/me` | 내 정보 — 계정(닉네임·응시·로그인 방법), 가진 교재, 선택 동의, 로그아웃 (보기만. 바꾸기·계정 삭제는 앱에서) |
-| `/admin` | 운영자용 고객센터 문의·오류 신고. 서버의 `ADMIN_ACCOUNT_EMAILS`에 등록된 구글 계정으로 다시 로그인하고 `GET /api/v1/admin/me` 확인을 통과해야 한다. 대화를 고르면 연락처와 글을 조회한다. 서버 주소가 비어 있고 개발 모드 또는 `VITE_ADMIN_DEMO=1`인 경우에만 시연 데이터를 사용한다. |
+| `/admin` | 운영자 콘솔: 대시보드, AI·콘텐츠 분석, 회원·결제 관리, 고객센터 문의, 오류 신고, 이벤트 코드, 운영 설정. 서버의 `ADMIN_ACCOUNT_EMAILS`에 등록된 구글 계정으로 다시 로그인하고 `GET /api/v1/admin/me` 확인을 통과해야 한다. 대화를 고르면 연락처와 글을 조회한다. 서버 주소가 비어 있고 개발 모드 또는 `VITE_ADMIN_DEMO=1`인 경우에만 시연 데이터를 사용한다. |
 | `/terms` · `/privacy` · `/refund` | 이용약관·개인정보 처리방침·환불·배송 정책 (앱도 이 주소를 연다). 법률 검토 전 초안 |
 
 - 상품·가격은 `src/data/products.ts`, 색은 `src/index.css`의 `@theme`, 로고는 `src/components/Logo.tsx` 한 곳에서 바꾼다 (지금은 모두 임시).
