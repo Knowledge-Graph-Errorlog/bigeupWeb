@@ -75,9 +75,25 @@ export const verifyPhone = (phone: string, code: string) =>
 export const putProfile = (nickname: string, exam: Exam) =>
   put<{ nextStep: NextStep }>('/api/v1/members/me/profile', { nickname, exam })
 
-/** 로그인 뒤 갈 곳: 가입을 마치지 않았으면 가입 화면으로 (next 를 들고) */
-export const afterLogin = (step: NextStep, next: string) =>
-  step === 'HOME' ? next : `/signup?next=${encodeURIComponent(next)}`
+export const DELETE_PATH = '/delete-account'
+export const DELETE_LOGIN = `/login?next=${encodeURIComponent(DELETE_PATH)}`
+
+// 삭제를 위해 방금 로그인한 탭에서만 확인 단계를 연다. 토큰을 URL이나 방문 기록에 넣지 않는다.
+const deletionLogins = new WeakMap<Tokens, number>()
+
+export function hasDeletionLogin(session: Tokens) {
+  return Date.now() < (deletionLogins.get(session) ?? 0)
+}
+
+export function afterLogin(step: NextStep, next: string) {
+  const session = tokens.get()
+  if (next === DELETE_PATH && session) {
+    // 가입 중인 계정도 약관 동의·프로필 입력 없이 본인 계정을 지울 수 있다.
+    deletionLogins.set(session, Date.now() + 5 * 60_000)
+    return DELETE_PATH
+  }
+  return step === 'HOME' ? next : `/signup?next=${encodeURIComponent(next)}`
+}
 
 /** 다른 사이트로 튀지 않게 우리 주소만 */
 export const safeNext = (next: string | null) => (next && next.startsWith('/') && !next.startsWith('//') ? next : '/pass')

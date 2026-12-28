@@ -88,6 +88,9 @@ export default function Layout() {
             <Link to="/privacy" className="hover:underline">
               개인정보 처리방침
             </Link>
+            <Link to="/delete-account" className="hover:underline">
+              계정 삭제
+            </Link>
             <Link to="/refund" className="hover:underline">
               환불·배송 정책
             </Link>

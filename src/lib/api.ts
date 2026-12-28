@@ -77,10 +77,13 @@ function refresh(): Promise<RefreshResult> {
   refreshing ??= raw('/api/v1/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: t.refreshToken }) }, false)
     .then(async (res): Promise<RefreshResult> => {
       if (res.ok) {
-        tokens.set((await res.json()) as Tokens)
+        const updated = (await res.json()) as Tokens
+        if (tokens.get() !== t) return 'rejected' // 삭제·로그아웃 뒤 늦게 온 응답으로 세션을 되살리지 않는다
+        tokens.set(updated)
         return 'ok'
       }
       // 재발급권이 만료·폐기된 것(4xx)만 로그아웃. 서버 장애(5xx)면 로그인은 그대로 둔다
+      if (tokens.get() !== t) return 'rejected'
       if (res.status >= 500) return 'error'
       tokens.set(null)
       return 'rejected'
@@ -95,15 +98,18 @@ function refresh(): Promise<RefreshResult> {
 /** JSON API 호출. auth=false면 출입증 없이 */
 export async function api<T>(path: string, init: RequestInit = {}, auth = true): Promise<T> {
   if (!hasServer()) throw new ApiError(0, 'NO_SERVER', '서버 주소가 설정되지 않았어요.')
+  let session = tokens.get()
   let res: Response
   try {
     res = await raw(path, init, auth)
     if (res.status === 401 && auth && tokens.get()) {
       const err = await toError(res.clone())
-      if (err.code === 'TOKEN_EXPIRED') {
+      if (tokens.get() === session && err.code === 'TOKEN_EXPIRED') {
         const r = await refresh()
-        if (r === 'ok') res = await raw(path, init, auth)
-        else if (r === 'error') throw new Error('refresh failed') // 아래에서 NETWORK_ERROR로 (로그아웃하지 않는다)
+        if (r === 'ok') {
+          session = tokens.get()
+          res = await raw(path, init, auth)
+        } else if (r === 'error') throw new Error('refresh failed') // 아래에서 NETWORK_ERROR로 (로그아웃하지 않는다)
       }
     }
   } catch {
@@ -111,7 +117,7 @@ export async function api<T>(path: string, init: RequestInit = {}, auth = true):
   }
   if (!res.ok) {
     const err = await toError(res)
-    if (res.status === 401 && auth) tokens.set(null) // 재발급도 안 되면 다시 로그인
+    if (res.status === 401 && auth && tokens.get() === session) tokens.set(null) // 재발급도 안 되면 다시 로그인
     throw err
   }
   if (res.status === 204) return undefined as T
@@ -122,3 +128,22 @@ export async function api<T>(path: string, init: RequestInit = {}, auth = true):
 export const post = <T>(path: string, body: unknown, auth = true) =>
   api<T>(path, { method: 'POST', body: JSON.stringify(body) }, auth)
 export const put = <T>(path: string, body: unknown) => api<T>(path, { method: 'PUT', body: JSON.stringify(body) })
+
+// 다른 탭의 로그인 변경도 검사한다. 저장을 확인할 수 없으면 삭제를 진행하지 않는다.
+export function sameSession(session: Tokens) {
+  const stored = read()
+  return tokens.get() === session && !!session.accessToken && !!session.refreshToken &&
+    stored?.accessToken === session.accessToken && stored.refreshToken === session.refreshToken
+}
+
+/** 확인한 계정으로 한 번만 요청한다. 재발급·자동 재시도·리디렉션을 허용하지 않는다. */
+export async function deleteMe(session: Tokens) {
+  if (!hasServer() || !sameSession(session)) throw new ApiError(0, 'SESSION_CHANGED', '로그인을 다시 확인해 주세요.')
+  const res = await raw('/api/v1/members/me', { method: 'DELETE', redirect: 'error' }, true)
+  if (res.status === 204 && sameSession(session)) tokens.set(null)
+  if (res.status !== 204) {
+    const error = await toError(res)
+    if (res.status === 401 && sameSession(session)) tokens.set(null)
+    throw error
+  }
+}

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { ApiError, hasServer, tokens } from '../../lib/api'
-import { afterLogin, devLogin, loginWithIdToken, reviewLogin, safeNext, type NextStep } from '../../lib/auth'
+import { DELETE_PATH, afterLogin, devLogin, loginWithIdToken, reviewLogin, safeNext, type NextStep } from '../../lib/auth'
 import {
   APPLE_SERVICES_ID,
   DEV_LOGIN,
@@ -9,6 +9,7 @@ import {
   KAKAO_REST_KEY,
   REVIEW_LOGIN,
   NAVER_CLIENT_ID,
+  hasSocialLogin,
   appleSignIn,
   startCodeLogin,
   startGoogleLogin,
@@ -19,6 +20,7 @@ import { SocialLogo } from '../../components/SocialLogos'
 export default function Login() {
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
+  const deleting = next === DELETE_PATH
   const navigate = useNavigate()
   const [error, setError] = useState('')
   // 이 화면을 열 때 이미 로그인돼 있었나 (로그인하는 도중에 바뀌는 값이 아니라 처음 값만 본다 — 가입 화면으로 보내는 흐름과 겹치지 않게)
@@ -46,17 +48,19 @@ export default function Login() {
     }
   }
 
-  if (already) return <Navigate to={next} replace />
+  if (already || (deleting && (!hasServer() || !hasSocialLogin))) return <Navigate to={next} replace />
 
-  const none = !KAKAO_REST_KEY && !NAVER_CLIENT_ID && !GOOGLE_CLIENT_ID && !APPLE_SERVICES_ID && !DEV_LOGIN && !REVIEW_LOGIN
+  const none = !hasSocialLogin && !DEV_LOGIN && !REVIEW_LOGIN
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
       <h1 className="text-center text-2xl font-bold sm:text-3xl">로그인</h1>
       <p className="mt-3 text-center text-sm leading-relaxed text-ink-soft">
-        태블릿 앱에서 쓸 계정으로 로그인해 주세요.
-        <br />
-        결제한 교재는 이 계정으로 앱에 로그인하면 바로 열려요.
+        {deleting ? (
+          <>삭제할 기출비급 계정과 같은 소셜 계정으로 로그인해 주세요. 처음 쓰는 계정은 새로 등록될 수 있어요. 로그인 후 삭제 여부를 직접 결정할 수 있어요.</>
+        ) : (
+          <>태블릿 앱에서 쓸 계정으로 로그인해 주세요.<br />결제한 교재는 이 계정으로 앱에 로그인하면 바로 열려요.</>
+        )}
       </p>
 
       <div className="mt-10 space-y-3">
@@ -97,7 +101,7 @@ export default function Login() {
             Apple로 계속하기
           </button>
         )}
-        {DEV_LOGIN && hasServer() && (
+        {!deleting && DEV_LOGIN && hasServer() && (
           <button type="button" onClick={dev} className="w-full rounded-xl border border-dashed border-ink-soft py-3 text-sm">
             개발용 로그인 (개발 서버 전용)
           </button>
@@ -107,10 +111,12 @@ export default function Login() {
 
       {error && <p className="mt-6 rounded-lg bg-seal-soft px-4 py-3 text-sm text-seal-deep">{error}</p>}
 
-      {REVIEW_LOGIN && hasServer() && <IdLogin onDone={go} />}
+      {!deleting && REVIEW_LOGIN && hasServer() && <IdLogin onDone={go} />}
 
       <p className="mt-10 text-center text-xs leading-relaxed text-ink-soft">
-        처음이면 로그인한 뒤 약관 동의와 닉네임만 정하면 가입이 끝나요. 만 14세 이상만 가입할 수 있어요.
+        {deleting ? (
+          <Link to={DELETE_PATH} className="underline">계정 삭제 안내로 돌아가기</Link>
+        ) : '처음이면 로그인한 뒤 약관 동의와 닉네임만 정하면 가입이 끝나요. 만 14세 이상만 가입할 수 있어요.'}
         <br />
         <Link to="/terms" className="underline">
           이용약관
