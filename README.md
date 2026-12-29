@@ -43,12 +43,15 @@ pnpm preview   # 빌드 결과 미리보기
 
 `/admin`의 미승인 콘텐츠는 앱의 미리보기 화면을 iframe으로 열어 학생 화면과 똑같이 보여 준다. 주소는 `VITE_LECTURE_PREVIEW_URL`이다. 앱이 강의를 그렸다고 알려야 승인 버튼이 켜진다. 서버 API는 backend `docs/콘텐츠-API.md` "강의 승인"에 있다.
 
+기기 크기(태블릿 가로 1180×820, 태블릿 세로 820×1180, 휴대폰 390×844)를 고르면 iframe을 그 픽셀 크기로 만들고 창에 맞게 통째로 줄인다. 앱이 보는 화면 크기가 실제 기기와 같아서 줄바꿈과 배치도 같다.
+
 두 화면은 `postMessage`로만 이야기하고, 서로 상대 주소(origin)를 확인한다. 로그인 정보는 넘기지 않는다.
 
 1. 앱 → 어드민 `{ source: 'bigeup-lecture-preview', type: 'ready' }`: 앱이 뜨면 보낸다.
-2. 어드민 → 앱 `{ source: 'bigeup-admin', type: 'show', version: 1, id, kind, title, bundle, script, visuals, clips }`
+2. 어드민 → 앱 `{ source: 'bigeup-admin', type: 'show', version: 1, id, kind, title, bundle, script, visuals, clips, original }`
    - `kind`는 `concept`, `problem`(문제 읽기), `solution`(해설). `script`는 앱 `parseScript`가 받는 모양이고 그 안의 `kind`는 `concept`이나 `problem`이다.
    - `visuals`는 studio 도형 또는 null, `clips`는 재생 순서대로 `{ id: 조각 이름, url, ms }`. `url`은 한 시간 뒤 막힌다.
+   - `original`은 왼쪽 칸에 보일 교재 원문 `{ edition, content, figures }` 또는 null이다. `content`는 앱의 `ContentFile` 모양으로 그 문항이나 개념 하나만 들어 있고, `figures`는 `setDownloadedOriginals`의 열쇠(`<zip 이름>/<경로>`)마다 `data:` 주소다.
 3. 앱 → 어드민 `{ source: 'bigeup-lecture-preview', type: 'shown', bundle }`: 모두 그릴 수 있을 때만 보낸다. 모르는 도형이 있거나 대본이 틀리면 `{ …, type: 'error', bundle, message }`를 보낸다.
 
 ## 결제·로그인 설정 (`.env.example`)

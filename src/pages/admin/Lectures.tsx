@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ApiError } from '../../lib/api'
 import { date, useData, type Client } from './consoleApi'
 import { Loading } from './Dashboard'
@@ -20,6 +20,12 @@ const tabs: [Status, string][] = [
   ['REJECTED', '반려'],
 ]
 const kinds: Record<Lecture['kind'], string> = { concept: '개념', problem: '문제 읽기', solution: '해설' }
+/** 앱이 도는 기기의 화면 크기(CSS 픽셀). 휴대폰은 iPhone 14 크기다 */
+const devices = [
+  { name: '태블릿 가로', width: 1180, height: 820 },
+  { name: '태블릿 세로', width: 820, height: 1180 },
+  { name: '휴대폰', width: 390, height: 844 },
+]
 const minutes = (ms: number) => Math.floor(ms / 60000) + '분 ' + Math.floor((ms % 60000) / 1000) + '초'
 
 /** 만들어진 강의를 앱과 같은 화면으로 보고 승인하거나 반려한다. 승인하면 서버가 배포를 실행한다. */
@@ -149,6 +155,8 @@ function Review({
   const url = previewUrl()
   const frame = useRef<HTMLIFrameElement>(null)
   const [preview, setPreview] = useState<PreviewState>('loading')
+  const [device, setDevice] = useState(devices[0])
+  const [opened, reopen] = useState(0)
   const [reason, setReason] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -158,8 +166,16 @@ function Review({
     return connectPreview(frame.current, url, lecture, setPreview)
     // url은 빌드 때 정해져 바뀌지 않는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lecture])
+  }, [lecture, opened])
 
+  function show(next: (typeof devices)[number]) {
+    setDevice(next)
+    // 앱은 크기가 바뀌면 보던 자리에서 다시 그린다. 앞 크기에서 못 그려 멈췄으면 새로 연다
+    if (typeof preview === 'object') {
+      setPreview('loading')
+      reopen(opened + 1)
+    }
+  }
   async function decide(status: Status) {
     setPending(true)
     setError('')
@@ -191,16 +207,27 @@ function Review({
       {!review.checkOk && <p className="warn">자동 음성 검사에서 확인이 필요하다고 나온 강의입니다. 소리를 끝까지 들어 주세요.</p>}
       {review.replaced && <p className="warn">같은 강의를 더 새로 만든 것이 있습니다.</p>}
       {url ? (
-        <iframe
-          ref={frame}
-          className="lecture-frame"
-          src={url.href}
-          title="앱 화면 미리보기"
-          allow="autoplay; fullscreen"
-          sandbox="allow-scripts allow-same-origin"
-        />
+        <>
+          <div className="period" role="group" aria-label="기기 크기">
+            {devices.map((d) => (
+              <button key={d.name} aria-pressed={d === device} onClick={() => show(d)}>
+                {d.name}
+              </button>
+            ))}
+          </div>
+          <div className="lecture-frame" style={{ '--w': device.width, '--h': device.height } as CSSProperties}>
+            <iframe
+              key={opened}
+              ref={frame}
+              src={url.href}
+              title="앱 화면 미리보기"
+              allow="autoplay; fullscreen"
+              sandbox="allow-scripts allow-same-origin"
+            />
+          </div>
+        </>
       ) : (
-        <div className="lecture-frame quiet">앱 화면 미리보기가 아직 연결되지 않았습니다. 아래에서 음성과 자막만 확인할 수 있습니다.</div>
+        <div className="lecture-frame empty quiet">앱 화면 미리보기가 아직 연결되지 않았습니다. 아래에서 음성과 자막만 확인할 수 있습니다.</div>
       )}
       {url && preview !== 'shown' && (
         <p role="status">{preview === 'loading' ? '앱 화면을 불러오는 중…' : '앱 화면에서 열지 못했습니다: ' + preview.error}</p>
