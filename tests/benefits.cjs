@@ -313,6 +313,7 @@ async function run(browser) {
   }
   await calculate()
   await show('실제 이용 내역을 확인해 주세요')
+  await show('결제일 0시부터 풀이 35회')
   await show('서버에서 환불 처리가 비활성화')
   assert.equal(await dialog.getByLabel('환불 사유').count(), 0)
   refundsEnabled = true
@@ -370,7 +371,9 @@ async function run(browser) {
   await page.getByText('회원 관리', {exact:true}).first().click()
   await click('123 상세')
   await click('질문권 구매 내역 보기')
-  await show('규정상 환불액 3,540원')
+  await show('설정가 기준 예상 결제액 5,900원')
+  await show('예상 환불액 3,540원')
+  await show('주문 번호와 실결제액을 대조')
   await show('Apple에서 환불 여부')
   assert.equal(await dialog.getByRole('button',{name:'Google 환불 기록'}).count(),1)
   await dialog.getByLabel('질문권 환불 사유').fill('테스트')

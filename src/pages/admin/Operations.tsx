@@ -174,7 +174,9 @@ function TopupHistory({ id, request, refresh }: Pick<Details, 'id' | 'request' |
       return <article className="refund-detail" key={key}>
         <strong>{t.sandbox && '[테스트] '}{t.store} · {t.questions}개 중 {t.unused}개 남음</strong>
         <p>{date(t.purchasedAt)} · {t.orderId} · {t.productId} · {t.status}</p>
-        <p>결제 {t.paidWon == null ? '금액 미확인' : number(t.paidWon) + '원'} · 규정상 환불액 {t.refundableWon == null ? '미확인' : number(t.refundableWon) + '원'}</p>
+        <p>{t.store === 'GOOGLE' ? '설정가 기준 예상 결제액' : '결제액'} {t.paidWon == null ? '미확인' : number(t.paidWon) + '원'}
+          {' · '}예상 환불액 {t.refundableWon == null ? '미확인' : number(t.refundableWon) + '원'}</p>
+        {allowed && <p className="warn">가격 변경이나 할인이 있으면 실제 금액과 다를 수 있습니다. Play Console에서 주문 번호와 실결제액을 대조하고 환불액을 확인해 주세요.</p>}
         {t.store === 'APPLE' && <p>Apple에서 환불 여부와 금액을 결정하며 처리 결과는 자동 반영됩니다.</p>}
         {allowed && <form onSubmit={record}>
           <label><input type="checkbox" name="confirmed" required /> Google Play에서 이 주문의 환불 완료를 확인했습니다</label>

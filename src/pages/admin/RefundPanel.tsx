@@ -36,7 +36,7 @@ function Details({ q }: { q: Quote }) {
     <strong>예상 환불액 {number(q.refundAmount)}원</strong>
     <p>결제 {number(q.paidAmount)}원 · 기존 취소 {number(q.canceledAmount)}원 · 이용 공제 {number(q.deduction)}원</p>
     <p>이용 기간 {q.paidOn} ~ {q.useUntil} · 첫 열람 {q.openedOn ?? '기록 없음'}</p>
-    <p>이용 {q.usedDays}일 / 전체 {q.totalDays}일 · 결제 후 풀이 {q.solvedSincePaid}회</p>
+    <p>이용 {q.usedDays}일 / 전체 {q.totalDays}일 · 결제일 0시부터 풀이 {q.solvedSincePaid}회 (결제 전 포함 가능)</p>
     <p>기본 질문권 {q.creditsIssued}개 중 {q.creditsLeft}개 남음 · 다른 주문 환불 {q.refundsBefore}건</p>
     {q.duplicate && <p className="warn">중복 결제 여부를 다른 주문과 대조해 주세요.</p>}
     {!q.openedOn && q.solvedSincePaid > 0 && <p className="warn">열람 기록 없이 풀이가 있어요. 실제 이용 내역을 확인해 주세요.</p>}
