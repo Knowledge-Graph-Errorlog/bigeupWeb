@@ -11,6 +11,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 export function CheckoutSuccess() {
   const [params] = useSearchParams()
   const [order, setOrder] = useState<Order | null>(null)
+  const [priceChanged, setPriceChanged] = useState(false)
   const [error, setError] = useState('')
   const once = useRef(false)
 
@@ -35,6 +36,14 @@ export function CheckoutSuccess() {
         }
         setOrder(o)
       } catch (e) {
+        if (e instanceof ApiError) {
+          if (e.code === 'PASS_PRICE_CHANGED') {
+            setPriceChanged(true)
+            return setError('보유 교재가 바뀌어 결제 금액이 달라졌어요. 새 가격을 확인한 뒤 다시 주문해 주세요.')
+          }
+          if (e.code === 'PASS_BUSY') return setError('다른 주문을 처리 중이에요. 중복 결제하지 말고 잠시 후 내 교재를 확인해 주세요.')
+          if (e.code === 'PASS_ALREADY_OWNED') return setError('이미 구매한 교재예요. 내 교재를 확인해 주세요.')
+        }
         setError(
           e instanceof ApiError && e.code === 'PASS_AMOUNT_MISMATCH'
             ? '결제 금액이 주문과 달라 결제하지 않았어요. 돈은 빠져나가지 않았어요.'
@@ -46,7 +55,7 @@ export function CheckoutSuccess() {
     })()
   }, [params])
 
-  if (error) return <Result title="결제를 마치지 못했어요" body={error} />
+  if (error) return <Result title="결제를 마치지 못했어요" body={error} detail={<Link className="font-bold underline" to={priceChanged ? '/pass/pass-3' : '/me'}>{priceChanged ? '새 가격 확인하기' : '내 교재 보기'}</Link>} />
   if (!order || order.status === 'CONFIRMING' || order.status === 'READY')
     return <Result title="결제를 확인하는 중이에요" body="창을 닫지 말고 잠시만 기다려 주세요." />
   if (order.status === 'PAID')

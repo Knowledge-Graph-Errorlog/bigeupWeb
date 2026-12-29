@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  Archive as ArchiveIcon,
   LayoutGrid,
   ChartNoAxesCombined,
   BookOpen,
@@ -17,6 +18,7 @@ import {
 import type { AdminApi } from '../../lib/admin/types'
 import { adminDemo, type AdminAccess } from '../../lib/admin'
 import { logout } from '../../lib/auth'
+import Archive from './Archive'
 import Inquiries from './Inquiries'
 import Reports from './Reports'
 import { client, useData } from './consoleApi'
@@ -33,6 +35,7 @@ const menu = [
   ['inquiries', '고객센터', MessagesSquare],
   ['reports', '오류 신고', Flag],
   ['campaigns', '이벤트 관리', Ticket],
+  ['archive', '보관 문의', ArchiveIcon],
   ['settings', '운영 설정', Settings2],
 ] as const
 type Tab = (typeof menu)[number][0]
@@ -149,6 +152,7 @@ export default function Console({ admin, denied }: { admin: AdminApi; denied: (a
                 <Directory {...props} kind={tab} initial={directory} go={go} />
               )}
               {tab === 'campaigns' && <Campaigns {...props} />}
+              {tab === 'archive' && <Archive initial={directory} request={request} revision={revision} />}
               {tab === 'settings' && <Settings {...props} />}
             </div>
           )}

@@ -1,3 +1,4 @@
+import { refundSummary, upgradeSummary, matchesCatalog, priceMismatch } from '../data/sales'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import BookCover from '../components/BookCover'
@@ -5,7 +6,7 @@ import { USE_PERIOD } from '../data/company'
 import { findProduct, won } from '../data/products'
 import { ApiError } from '../lib/api'
 import { useLoggedIn } from '../lib/auth'
-import { createOrder, type CreatedOrder } from '../lib/pass'
+import { createOrder, getPrices, type CreatedOrder } from '../lib/pass'
 import { loadTossWidgets, type TossWidgets } from '../lib/toss'
 import NotFound from './NotFound'
 
@@ -34,7 +35,13 @@ function CheckoutFor({ id }: { id: string | undefined }) {
     started.current = true
     ;(async () => {
       try {
+        const quote = (await getPrices()).find(row => row.productId === product.id)
+        if (quote?.owned) return setError({ text: '이미 가진 교재예요.', owned: true })
+        if (!quote || !matchesCatalog(product,quote)) return setError({ text: priceMismatch })
+        if (quote.price === 0) return setError({ text: '무료 전환 대상이에요. 앱 고객센터에서 전환을 요청해 주세요. 따로 결제하지 마세요.' })
         const created = await createOrder(product.id)
+        if (created.amount !== quote.price) return setError({ text: priceMismatch })
+        if (!Number.isSafeInteger(created.amount) || created.amount <= 0) throw new Error('주문 금액 오류')
         setOrder(created)
         const w = await loadTossWidgets(created.clientKey)
         await w.setAmount({ currency: 'KRW', value: created.amount }) // 렌더 전에 먼저
@@ -49,6 +56,7 @@ function CheckoutFor({ id }: { id: string | undefined }) {
         if (e instanceof ApiError && e.code === 'SIGNUP_INCOMPLETE')
           navigate(`/signup?next=${encodeURIComponent(location.pathname)}`, { replace: true })
         else if (e instanceof ApiError && e.code === 'PASS_ALREADY_OWNED') setError({ text: '이미 가진 교재예요.', owned: true })
+        else if (e instanceof ApiError && e.code === 'PASS_BUSY') setError({ text: '다른 주문을 처리하고 있어요. 잠시 후 다시 시도해 주세요.' })
         else if (e instanceof ApiError && e.code === 'PASS_UNAVAILABLE') setError({ text: '지금은 결제할 수 없어요. 잠시 뒤 다시 시도해 주세요.' })
         // 서버 주소가 없거나 결제 API가 아직 배포되지 않았을 때 (결제 오픈 전)
         else if (e instanceof ApiError && (e.code === 'NO_SERVER' || e.status === 404)) setError({ text: '결제 준비 중이에요. 곧 열려요.' })
@@ -79,7 +87,7 @@ function CheckoutFor({ id }: { id: string | undefined }) {
     }
   }
 
-  const amount = order?.amount ?? product.price
+  const amount = order ? won(order.amount) : error ? '결제 불가' : '주문 금액 확인 중'
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
@@ -101,7 +109,7 @@ function CheckoutFor({ id }: { id: string | undefined }) {
                   ))}
                 </ul>
               </div>
-              <p className="shrink-0 font-bold">{won(amount)}</p>
+              <p className="shrink-0 font-bold">{amount}</p>
             </div>
             <Link to="/pass" className="mt-4 inline-block text-sm text-ink-soft underline">
               다른 상품 고르기
@@ -123,9 +131,10 @@ function CheckoutFor({ id }: { id: string | undefined }) {
             </p>
             <h2 className="mt-5 text-base font-bold">이용 기간</h2>
             <p className="mt-3 text-ink-soft">{USE_PERIOD} 이용할 수 있어요.</p>
+            {product.kind === 'pass' && <p className="mt-3 text-ink-soft">{upgradeSummary}</p>}
             <h2 className="mt-5 text-base font-bold">환불 안내</h2>
             <p className="mt-3 text-ink-soft">
-              결제 후 7일 안에 AI 선생님 질문을 쓰지 않았다면 전액 환불받을 수 있어요.{' '}
+              {refundSummary}{' '}
               <Link to="/refund" className="underline">
                 환불·배송 정책 보기
               </Link>
@@ -139,12 +148,12 @@ function CheckoutFor({ id }: { id: string | undefined }) {
           <dl className="mt-4 space-y-2 text-sm text-white/75">
             <div className="flex justify-between">
               <dt>상품 금액</dt>
-              <dd>{won(amount)}</dd>
+              <dd>{amount}</dd>
             </div>
           </dl>
           <div className="mt-4 flex items-end justify-between border-t border-white/15 pt-4">
             <span className="font-bold">총 결제 금액</span>
-            <span className="text-2xl font-bold">{won(amount)}</span>
+            <span className="text-2xl font-bold">{amount}</span>
           </div>
 
           <label className="mt-6 flex cursor-pointer gap-2 text-sm text-white/85">
@@ -163,7 +172,7 @@ function CheckoutFor({ id }: { id: string | undefined }) {
             onClick={pay}
             className="mt-5 w-full rounded-xl bg-seal py-4 text-lg font-bold transition hover:bg-seal-deep disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {won(amount)} 결제하기
+            {order ? amount + ' 결제하기' : '결제 준비 중'}
           </button>
 
           {error && (

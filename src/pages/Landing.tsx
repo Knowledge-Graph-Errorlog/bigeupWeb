@@ -1,3 +1,4 @@
+import PublicInvite from '../components/PublicInvite'
 import { BuyBanner, Faq, FinalCta, Pricing, Scope } from '../components/landing/Closing'
 import ConceptDemo from '../components/landing/ConceptDemo'
 import Extras from '../components/landing/Extras'
@@ -16,6 +17,7 @@ export default function Landing() {
     <div id="top">
       <TopBanner />
       <Hero />
+      <PublicInvite />
       <SelfCheck />
       <HowItWorks />
       <ConceptDemo />

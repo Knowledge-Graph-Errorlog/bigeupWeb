@@ -1,3 +1,5 @@
+import { usePrice } from '../Prices'
+import { topupNotice } from '../../data/sales'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import coverAlgebra from '../../assets/app/cover-algebra-480.webp'
@@ -55,14 +57,16 @@ function Check() {
 /** 가격 */
 export function Pricing() {
   const pass = findProduct('pass-3')!
+  const quote = usePrice(pass)
   const single = findProduct('prob')!
+  const singlePrice = usePrice(single)
   return (
     <section id="pricing" className="bg-sheet py-16 sm:py-20 lg:py-24">
       <Container>
         <SectionTitle>
           확률과 통계, 대수, 미적분I
           <br />
-          3권을 얼리버드 27,900원에
+          3권 패스 {quote.label}
         </SectionTitle>
 
         <div className="mt-10 grid gap-5 sm:mt-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
@@ -72,11 +76,11 @@ export function Pricing() {
                 3권 패스
                 <span className="rounded bg-pen px-2 py-0.5 text-[12px] text-white">얼리버드</span>
               </p>
-              <p className="mt-3 flex items-baseline gap-2 text-[15px] text-ink-faint tabular-nums">
-                <s className="decoration-pen decoration-2">{won(pass.listPrice!)}</s>
-                <span className="font-bold text-pen">{Math.round((1 - pass.price / pass.listPrice!) * 100)}% 할인</span>
-              </p>
-              <p className="mt-1.5 text-[34px] leading-none font-bold tracking-[-0.04em] tabular-nums sm:text-[40px]">{won(pass.price)}</p>
+              {quote.original && quote.price && <p className="mt-3 flex items-baseline gap-2 text-[15px] text-ink-faint tabular-nums">
+                <s className="decoration-pen decoration-2">{won(quote.original)}</s>
+                <span className="font-bold text-pen">{Math.round((1 - quote.price / quote.original) * 100)}% 할인</span>
+              </p>}
+              <p className="mt-1.5 text-[34px] leading-none font-bold tracking-[-0.04em] tabular-nums sm:text-[40px]">{quote.label}</p>
               <ul className="mt-7 space-y-2.5 text-[15px] leading-[1.55]">
                 {pass.perks.map((p) => (
                   <li key={p} className="flex gap-2.5">
@@ -86,7 +90,7 @@ export function Pricing() {
                 ))}
               </ul>
               <Link to="/pass" className={`mt-9 sm:self-start sm:px-10 ${btnPen}`}>
-                3권 패스 구매하기
+                {quote.owned ? '보유 중' : '3권 패스 구매하기'}
               </Link>
             </div>
             <BookCover product={pass} className="mx-auto w-full max-w-[220px] max-sm:order-first max-sm:max-w-[170px]" />
@@ -94,7 +98,7 @@ export function Pricing() {
 
           <div className="flex flex-col rounded-3xl bg-desk p-6 sm:p-10">
             <p className="text-[15px] font-bold">단권</p>
-            <p className="mt-2 text-[28px] leading-none font-bold tracking-[-0.04em] tabular-nums sm:text-[32px]">{won(single.price)}</p>
+            <p className="mt-2 text-[28px] leading-none font-bold tracking-[-0.04em] tabular-nums sm:text-[32px]">{singlePrice.owned ? '과목별 가격 확인' : singlePrice.label}</p>
             <ul className="mt-7 space-y-2.5 text-[15px] leading-[1.55]">
               {['원하는 과목 1권', ...single.perks.slice(1)].map((p) => (
                 <li key={p} className="flex gap-2.5">
@@ -111,7 +115,7 @@ export function Pricing() {
 
         <p className="mt-6 text-[14px] leading-[1.7] text-ink-soft sm:text-[15px]">
           이용 기간은 {USE_PERIOD}예요. 결제한 계정으로 태블릿 앱에 로그인하면 바로 풀 수 있어요.
-          {SHOW_AI_TOPUP && ' 질문을 다 쓰면 앱에서 약 100회를 4,000원에 추가할 수 있어요.'}
+          {SHOW_AI_TOPUP && ' ' + topupNotice}
         </p>
       </Container>
     </section>
@@ -157,7 +161,7 @@ export function FinalCta() {
         </p>
         <div className="mt-9 flex flex-col justify-center gap-2 sm:flex-row">
           <Link to="/pass" className={`sm:px-9 ${btnPen}`}>
-            3권 패스 구매하기 {won(findProduct('pass-3')!.price)}
+            3권 패스 가격 확인하기
           </Link>
           <Link to="/pass" className={`sm:px-9 ${btnLine}`}>
             과목별로 보기
@@ -197,9 +201,10 @@ export function BuyBanner() {
   }, [])
 
   const pass = findProduct('pass-3')!
+  const quote = usePrice(pass)
   return (
     <Link
-      to="/pass"
+      to={quote.owned ? '/me' : '/pass'}
       aria-hidden={!show}
       tabIndex={show ? 0 : -1}
       className={`fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 flex w-[calc(100%-2rem)] max-w-[420px] -translate-x-1/2 items-center gap-4 rounded-2xl bg-pen py-3 pr-3 pl-5 text-white shadow-[0_10px_30px_-8px_rgba(142,12,12,0.55)] transition-[opacity,translate,background-color] duration-300 hover:bg-pen-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen lg:right-6 lg:bottom-6 lg:left-auto lg:w-auto lg:translate-x-0 ${
@@ -207,13 +212,12 @@ export function BuyBanner() {
       }`}
     >
       <span className="min-w-0 flex-1 text-[13px] leading-[1.4] text-white/85">
-        기출비급 3권 패스 얼리버드
+        기출비급 3권 패스
         <br />
-        <s className="mr-1.5 text-white/70 tabular-nums">{won(pass.listPrice!)}</s>
-        <strong className="text-[17px] font-extrabold text-white tabular-nums">{won(pass.price)}</strong>
-        <span className="ml-1.5">한 권에 9,300원</span>
+        <span className="mr-1.5">{quote.discounted && "단권 보유 할인"}</span>
+        <strong className="text-[17px] font-extrabold text-white tabular-nums">{quote.label}</strong>
       </span>
-      <span className="inline-flex h-11 shrink-0 items-center rounded-xl bg-white px-4 text-[15px] font-bold text-pen-deep">구매하기</span>
+      <span className="inline-flex h-11 shrink-0 items-center rounded-xl bg-white px-4 text-[15px] font-bold text-pen-deep">{quote.owned ? '내 교재' : '구매하기'}</span>
     </Link>
   )
 }

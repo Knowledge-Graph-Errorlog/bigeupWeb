@@ -1,8 +1,10 @@
+import { usePrice } from './Prices'
 import { Link } from 'react-router'
 import { won, type Product } from '../data/products'
 import BookCover from './BookCover'
 
 export default function ProductCard({ product }: { product: Product }) {
+  const quote = usePrice(product)
   const isPass = product.kind === 'pass'
   return (
     <article className="flex flex-col">
@@ -24,13 +26,13 @@ export default function ProductCard({ product }: { product: Product }) {
         <Link to={`/pass/${product.id}`} className="mt-2 font-bold hover:underline sm:text-lg">
           {product.name}
         </Link>
-        <p className="mt-1 text-sm text-ink-soft">AI 선생님 질문 약 {product.aiQuestions}회 포함</p>
-        {product.listPrice && <s className="mt-3 text-sm text-ink-faint decoration-seal">{won(product.listPrice)}</s>}
-        <p className={`${product.listPrice ? 'mt-0.5' : 'mt-3'} text-xl font-bold`}>
-          {won(product.price)}
-          {product.listPrice && <span className="ml-2 rounded bg-seal px-1.5 py-0.5 align-middle text-xs text-white">얼리버드</span>}
+        <p className="mt-1 text-sm text-ink-soft">AI 선생님 질문 {isPass && '합계 '}{product.aiQuestions}개 포함</p>
+        {quote.original && <s className="mt-3 text-sm text-ink-faint decoration-seal">{won(quote.original)}</s>}
+        <p className={`${quote.original ? 'mt-0.5' : 'mt-3'} text-xl font-bold`}>
+          {quote.label}
+          {quote.original && <span className="ml-2 rounded bg-seal px-1.5 py-0.5 align-middle text-xs text-white">{quote.discounted ? '단권 보유 할인' : '얼리버드'}</span>}
         </p>
-        {isPass && <p className="text-sm text-ink-soft">한 권에 9,300원</p>}
+        {isPass && <p className="text-sm text-ink-soft">단권 구매 시 패스 전환가 적용</p>}
         <div className="mt-auto grid gap-2 pt-4 sm:grid-cols-2">
           <Link
             to={`/pass/${product.id}`}
@@ -38,12 +40,12 @@ export default function ProductCard({ product }: { product: Product }) {
           >
             자세히 보기
           </Link>
-          <Link
+          {quote.owned ? <Link className="py-2.5 text-center font-bold" to="/me">내 교재 보기</Link> : <Link
             to={`/checkout/${product.id}`}
             className="rounded-lg bg-seal py-2.5 text-center text-sm font-bold text-white hover:bg-seal-deep"
           >
             바로 구매
-          </Link>
+          </Link>}
         </div>
       </div>
     </article>

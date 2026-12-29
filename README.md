@@ -20,14 +20,35 @@ pnpm preview   # 빌드 결과 미리보기
 | `/pass/:id` | 상품 상세 (`pass-3`, `prob`, `algebra`, `calc`) |
 | `/checkout/:id` | 주문·결제 — 로그인 필요, 서버가 주문(금액)을 만들고 토스페이먼츠 결제위젯을 연다 |
 | `/checkout/success` · `/checkout/fail` | 결제창에서 돌아오는 곳. 성공이면 서버가 승인하고 교재가 열린다 |
-| `/login` · `/signup` · `/auth/kakao/callback` · `/auth/naver/callback` · `/auth/google/callback` | 앱과 같은 소셜 로그인(카카오·구글·애플, 네이버는 숨김), 웹 가입 마무리(약관·닉네임) |
-| `/me` | 내 정보 — 계정(닉네임·응시·로그인 방법), 가진 교재, 선택 동의, 로그아웃 (보기만. 바꾸기·계정 삭제는 앱에서) |
+| `/login` · `/signup` · `/auth/kakao/callback` · `/auth/naver/callback` · `/auth/google/callback` | 앱과 같은 소셜 로그인(카카오·구글·애플, 네이버는 숨김), 웹 가입 마무리(약관·필요 시 전화 인증·닉네임·선택 초대코드) |
+| `/me` | 내 정보 — 계정(닉네임·응시·로그인 방법), 교재·체험 기간, AI 잔량, 초대코드·이용권, 과목 지정 코드, 선택 동의, 로그아웃 |
 | `/admin` | 운영자 콘솔: 대시보드, AI·콘텐츠 분석, 회원·결제 관리, 고객센터 문의, 오류 신고, 이벤트 코드, 운영 설정. 서버의 `ADMIN_ACCOUNT_EMAILS`에 등록된 구글 계정으로 다시 로그인하고 `GET /api/v1/admin/me` 확인을 통과해야 한다. 대화를 고르면 연락처와 글을 조회한다. 서버 주소가 비어 있고 개발 모드 또는 `VITE_ADMIN_DEMO=1`인 경우에만 시연 데이터를 사용한다. |
 | `/terms` · `/privacy` · `/refund` | 이용약관·개인정보 처리방침·환불·배송 정책 (앱도 이 주소를 연다). 법률 검토 전 초안 |
 
-- 상품·가격은 `src/data/products.ts`, 색은 `src/index.css`의 `@theme`, 로고는 `src/components/Logo.tsx` 한 곳에서 바꾼다 (지금은 모두 임시).
+- 비로그인 상품 정보는 `src/data/products.ts`, 회원별 가격은 `GET /api/v1/pass/prices`, 결제 금액은 새 주문 응답에서 받는다. 교재 환불 공통 문구는 `src/data/sales.ts`에서 관리하고 변경 시 `src/pages/legal/Refund.tsx` 본문과 대조한다. 앱 AI 추가 구매의 금액은 스토어에서 확인한다.
+- 색은 `src/index.css`의 `@theme`, 로고는 `src/components/Logo.tsx` 한 곳에서 바꾼다 (지금은 모두 임시).
 - 배포: `main`에 머지하면 Vercel이 자동 배포한다 (https://www.bigeup.com — `bigeup-web.vercel.app`은 여기로 보낸다. 로그인·서버 호출은 www.bigeup.com만 허용돼 있다). PR마다 미리보기 주소도 생긴다.
 - 주소가 여러 개인 SPA라 `vercel.json`에서 모든 경로를 `index.html`로 돌려준다.
+
+## 초대·결제·보관 문의 모의 테스트
+
+로컬 Chrome과 `@playwright/test`가 필요하다. 아래는 옆 폴더의 앱 개발 의존성을 사용하는 예시다.
+테스트는 빌드한 dist를 직접 읽고 모든 요청을 가로챈다. 가상 계정과 응답만 사용하므로 실제 지급·결제·운영 권한은 별도로 검증해야 한다.
+
+```sh
+VITE_API_BASE_URL=https://dev-api.bigeup.com pnpm build
+NODE_PATH=../frontend/node_modules node tests/benefits.cjs
+```
+
+- 전화번호 인증을 마친 일반 회원 두 명으로 가입 체험, 친구 등록과 양쪽 혜택, 이용권 사용 후 앱 교재와 AI 잔량 갱신을 확인한다. 마스터·운영자 계정은 초대 검증에 쓰지 않는다.
+- 친구·선택형 이벤트는 `/api/v1/invites/redeem`, 과목 지정형은 `/api/v1/pass/redeem`을 사용한다. 서로 자동 재시도하지 않는다.
+- 출시 전 교재별 문항과 이용 기간, 결제·취소 순서, 개인정보 처리방침과 탈퇴 안내를 운영 기준과 대조한다. 보관 기능은 서버 설정도 확인한다.
+
+### 2026-12-29 규정 적용 전 확인
+
+- 수학패스 정가 29,900원과 기본 질문권 200개, 1권 보유 예시 11,000원과 2권 보유 예시 0원을 검증한다. 전환가는 실결제액을 기준으로 서버가 결정한다. 예전 정가와 주문 금액 불일치는 결제창 진입을 막는다. 무료 전환 API가 확정되기 전까지 0원 주문을 생성하지 않는다.
+- 최초 열람 성공 기록, 미리보기·체험 제외, 전환 취소 및 이용일수별 정산, AI 질문권 구매 건별 미사용 수량 환불은 서버·스토어와 대조한다. 규정 문구만 바뀌었다고 지급·환불 동작이 바뀌지는 않는다.
+- 이벤트와 친구 초대 한도(1+1+5), 첫 학습 보상 시점, 질문권 만료 30일, 교재 미리보기 10%가 실제 제공되는지 확인한 뒤 안내를 공개한다.
 
 ## 관리자 화면 연동 확인
 

@@ -29,7 +29,13 @@ export const SUBJECTS: { key: string; name: string; productId: string }[] = [
 ]
 export const subjectName = (key: string) => SUBJECTS.find((s) => s.key === key)?.name ?? key
 
-/** 가진 교재 (과목). 결제가 끝나면 열리고 환불되면 닫힌다 */
-export const getBooks = () => api<{ subjects: string[] }>('/api/v1/pass/books')
+export type Book = { subject: string; kind: 'TRIAL' | 'PAID'; until?: string | null; expired?: boolean }
+export type Books = { subjects: string[]; books?: Book[] }
+export type Price = { productId: string; price: number; listPrice: number; owned: boolean }
+export const getPrices = () => api<Price[]>('/api/v1/pass/prices')
+export const getUsage = () => api<{ left: number }>('/api/v1/ai/usage')
+export const redeemFixed = (code: string) =>
+  post<{ subject: string; until: string }>('/api/v1/pass/redeem', { code: code.trim().toUpperCase() })
+export const getBooks = () => api<Books>('/api/v1/pass/books')
 
 export const getOrder = (orderId: string) => api<Order>(`/api/v1/pass/orders/${encodeURIComponent(orderId)}`)

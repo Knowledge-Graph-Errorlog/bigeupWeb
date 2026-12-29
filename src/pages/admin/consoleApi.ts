@@ -47,6 +47,7 @@ export type Member = {
 export type Order = {
   id: string
   memberId: string | null
+  orderMemberId?: string | null
   nickname: string | null
   product: string
   amount: number

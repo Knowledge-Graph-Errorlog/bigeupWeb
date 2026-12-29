@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react'
+import { ApiError } from '../../lib/api'
 import { X, Search, ChevronRight } from 'lucide-react'
 import {
   cash,
@@ -104,14 +105,16 @@ function useWrite(request: Client) {
       set('처리했습니다.')
       done()
     } catch (e) {
-      set(e instanceof Error ? e.message : '처리 결과를 확인해 주세요.')
+      if (e instanceof ApiError && e.code === 'PASS_CANCEL_PASS_FIRST') {
+        set('이 단권으로 할인받은 패스가 남아 있어요. 패스 주문의 취소 여부를 먼저 확인해 주세요.')
+      } else set(e instanceof Error ? e.message : '처리 결과를 확인해 주세요.')
     } finally {
       busy.current = false
     }
   }
   return { write, state, working: state === '처리 중…' }
 }
-type Go = (tab: 'members' | 'orders', q: string) => void
+type Go = (tab: 'members' | 'orders' | 'archive', q: string) => void
 type Details = { request: Client; id: string; go: Go; close: () => void; refresh: () => void }
 function Profile({ request, id, close, refresh, go }: Details) {
   const q = useData<Person>(request, 'members/' + id)
@@ -266,6 +269,9 @@ function Receipt({ request, id, close, go, refresh }: Details) {
             <button className="btn" onClick={() => go('members', o.memberId!)}>
               회원 #{o.memberId} 보기
             </button>
+          )}
+          {!o.memberId && o.orderMemberId && (
+            <button className="btn" onClick={() => go('archive', o.orderMemberId!)}>탈퇴 회원 보관 문의 열기 (열람 기록)</button>
           )}
           <h3>거래 내역</h3>
           {q.data?.events.map((v, i) => (
