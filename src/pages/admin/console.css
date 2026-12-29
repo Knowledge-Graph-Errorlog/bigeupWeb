@@ -667,3 +667,14 @@
     font-size: 11px;
   }
 }
+
+.admin-dialog .refund-detail {
+  background: #f6f7f9;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.admin-dialog .refund-detail strong { font-size: 1.2em; }
+.admin-dialog [aria-label="교재 환불"] label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.admin-dialog [aria-label="교재 환불"] .controls { flex-wrap: wrap; }

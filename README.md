@@ -88,3 +88,9 @@ NODE_PATH=../frontend/node_modules node tests/benefits.cjs
 - Node 버전은 `package.json`의 `volta`로 고정한다(22.23.4).
   Volta 전역 pnpm이 Node 22.11에 묶여 있으면 `pnpm install` 때 빌드 도구(rolldown)의 바이너리가 빠져 빌드가 실패한다.
   그때는 `VOLTA_FEATURE_PNPM=1 pnpm install` 로 설치한다.
+
+## 관리자 환불 검수
+
+- 교재는 결제 관리의 주문 상세에서 신청일과 유형별 환불액을 서버에 조회합니다. 백엔드 #93이 필요합니다. 서버가 환불을 끈 상태에서는 조회만 가능합니다. 송금 기록은 이미 처리한 건에만 사용합니다.
+- 질문권은 회원 관리의 회원 상세에서 별도로 조회합니다. 백엔드 #94가 필요합니다. Apple 거래는 조회만 하며 Google 거래는 Play Console 환불 완료 후 사유와 함께 기록합니다. 기록 시 해당 구매의 잔량이 회수됩니다.
+- 로컬 검증은 개발 API 주소로 빌드한 뒤 Chrome과 Playwright 환경에서 `node tests/benefits.cjs`를 실행합니다. 모든 요청을 가로채 모의 데이터로 확인합니다. 결제사와 스토어 연동 검증은 별도입니다.

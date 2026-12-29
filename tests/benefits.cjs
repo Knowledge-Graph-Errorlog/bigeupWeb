@@ -22,6 +22,12 @@ async function run(browser) {
   page.on('pageerror', e => errors.push(e.message))
   let kept = false, fixedUsed = false, voucher = false, owner = false, signup = false, admin = false
   let emptyStats = true, available = true, blockOrder = false, orderStatus = ''
+  let refundsEnabled = false, scenario = 'normal'
+  const member = { id:'123', provider:'GOOGLE', grades:0, charged:0, paid:0, joinedAt:until }
+  const purchase = { id:7, memberId:123, orderId:'mock-order', store:'GOOGLE', productId:'ai_topup_100',
+    questions:100, unused:60, paidWon:5900, refundableWon:3540, status:'GRANTED', sandbox:true, purchasedAt:until }
+  const records = []
+  const refundCalls = []
   const receipt = { id: 'sample1', product: '모의주문', memberId: '123', amount: 18900, canceled: 0,
     status: 'PAID', books: 1, createdAt: until, duplicate: 1 }
   const pending = () => ({ orderId: 'mock', status: orderStatus, productId: 'pass-3', amount: 11000 })
@@ -88,9 +94,37 @@ async function run(browser) {
         if (fixedUsed || req.postDataJSON().code !== 'FIXED') return res({ code: 'ADMIN_CONFLICT' }, 409)
         fixedUsed = true
         return res({ subject: 'math-calculus1', until })
+      case 'admin/members': return res({ items:[member], more:false })
+      case 'admin/members/123': return res({ member, left:60, books:[], history:[], usage:[] })
+      case 'admin/members/123/topups':
+        return res([purchase, { ...purchase, id:8, store:'APPLE', paidWon:null, refundableWon:null }])
+      case 'admin/topups/7/refund-record':
+        assert.equal(req.method(),'POST')
+        records.push(req.postDataJSON())
+        Object.assign(purchase, {status:'REFUNDED',unused:0,refundableWon:0})
+        return route.fulfill({status:204,headers})
       case 'admin/orders': return res({ items: [receipt, { ...receipt, id: 'sample2', duplicate: 0 }], more: false })
       case 'admin/orders/sample1': return res({ order: receipt, events: [] })
-      case 'admin/settings': return res({ refund: false })
+      case 'admin/settings': return res({ refund: refundsEnabled })
+      case 'admin/orders/sample1/refund': {
+        assert.equal(req.method(), 'GET')
+        const { type, requestedOn } = Object.fromEntries(new URL(req.url()).searchParams)
+        const daily = type === 'TERMINATION'
+        return res({ orderId:'sample1', type, requestedOn, paidAmount:18900, canceledAmount:0,
+          refundAmount:daily ? 7560 : 18900, deduction:daily ? 11340 : 0, usedDays:daily ? 120 : 0, totalDays:200,
+          paidOn:'2026-01-10', openedOn:daily ? '2026-01-11' : null, useUntil:'2026-07-28', creditsIssued:100,
+          creditsLeft:40, partialCancelable:scenario==='offline' ? null : true, bankTransfer:scenario==='manual',
+          duplicate:true, refundsBefore:1, solvedSincePaid:35, conversionOrderId:null,
+          blocked:scenario==='blocked' ? '전환을 먼저 취소하세요' : null })
+      }
+      case 'admin/orders/sample1/cancel':
+      case 'admin/orders/sample1/manual-refund': {
+        assert.equal(req.method(), 'POST')
+        refundCalls.push({ endpoint, body:req.postDataJSON() })
+        if (scenario==='changed') return res({ code:'PASS_REFUND_CHANGED' },409)
+        if (scenario==='unknown') return res({ code:'PASS_REFUND_UNKNOWN' },503)
+        return res({ orderId:'sample1',status:'PARTIAL_CANCELED' })
+      }
       case 'admin/me':
         return admin ? res({}) : res({ code: 'FORBIDDEN' }, 403)
       case 'admin/dashboard':
@@ -262,8 +296,97 @@ async function run(browser) {
   assert.equal(await page.getByText('중복 결제 확인 필요').count(), 1)
   await click('sample1 상세')
   await show('자동 환불되지 않습니다')
+  const dialog = page.getByRole('dialog')
+  const calculate = async () => {
+    await dialog.getByLabel('신청일 (한국 시간)').fill('2026-05-10')
+    await click('환불액 계산')
+    await dialog.getByText(/예상 환불액/).waitFor()
+  }
+  const reopen = async () => {
+    await dialog.getByRole('button', { name:'닫기' }).click()
+    await click('sample1 상세')
+  }
+  const submitRefund = async (action='환불 처리') => {
+    await dialog.getByLabel('환불 사유').fill('테스트')
+    page.once('dialog', d => d.accept())
+    await click(action)
+  }
+  await calculate()
+  await show('실제 이용 내역을 확인해 주세요')
+  await show('서버에서 환불 처리가 비활성화')
+  assert.equal(await dialog.getByLabel('환불 사유').count(), 0)
+  refundsEnabled = true
+  await reopen()
+  scenario = 'blocked'
+  await calculate()
+  await show('전환을 먼저 취소하세요')
+  assert.equal(await dialog.getByLabel('환불 사유').count(),0)
+  scenario = 'offline'
+  await calculate()
+  await show('결제사 조회가 필요합니다')
+  assert.equal(await dialog.getByLabel('환불 사유').count(),0)
+  await dialog.getByLabel('환불 유형').selectOption('TERMINATION')
+  assert.equal(await dialog.getByText(/예상 환불액/).count(),0)
+  scenario = 'changed'
+  await calculate()
+  await show('예상 환불액 7,560원')
+  await dialog.getByLabel('환불 사유').fill('테스트')
+  page.once('dialog', d => d.dismiss())
+  await click('환불 처리')
+  assert.equal(refundCalls.length,0)
+  await submitRefund()
+  await show('환불 금액이 바뀌어 중단했습니다')
+  assert.equal(await dialog.getByLabel('환불 사유').count(),0)
+  assert.equal(refundCalls.length,1)
+  const { requestId,...args } = refundCalls[0].body
+  assert.match(requestId,/^[a-f0-9-]{36}$/)
+  assert.deepEqual(args, { type:'TERMINATION', requestedOn:'2026-05-10', expectedAmount:7560, reason:'테스트' })
+  scenario = 'normal'
+  await calculate()
+  await submitRefund()
+  await show('환불 처리 완료')
+  assert.equal(refundCalls.length,2)
+  assert.notEqual(refundCalls[1].body.requestId,requestId)
+  await reopen()
+  scenario = 'manual'
+  await dialog.getByLabel('환불 유형').selectOption('COMPANY_FAULT')
+  await calculate()
+  await dialog.getByLabel('송금일').fill('2026-05-11')
+  await dialog.getByLabel('실제 송금을 완료했습니다').check()
+  await submitRefund('직접 송금 기록')
+  await show('직접 송금 기록 완료')
+  assert.equal(refundCalls[2].endpoint,'admin/orders/sample1/manual-refund')
+  assert.equal(refundCalls[2].body.refund.expectedAmount,18900)
+  assert.equal(refundCalls[2].body.sentOn,'2026-05-11')
+  assert.deepEqual(Object.keys(refundCalls[2].body).sort(),['refund','sentOn'])
+  await reopen()
+  scenario = 'unknown'
+  await calculate()
+  await submitRefund()
+  await show('10분 뒤 주문 내역을 확인')
+  assert.equal(await dialog.getByRole('button',{ name:'환불액 계산' }).isDisabled(),true)
+  assert.equal(refundCalls.length,4)
+  await dialog.getByRole('button', {name:'닫기'}).click()
+  await page.getByText('회원 관리', {exact:true}).first().click()
+  await click('123 상세')
+  await click('질문권 구매 내역 보기')
+  await show('규정상 환불액 3,540원')
+  await show('Apple에서 환불 여부')
+  assert.equal(await dialog.getByRole('button',{name:'Google 환불 기록'}).count(),1)
+  await dialog.getByLabel('질문권 환불 사유').fill('테스트')
+  await click('Google 환불 기록')
+  assert.equal(records.length,0)
+  await dialog.getByLabel('Google Play에서 이 주문의 환불 완료').check()
+  page.once('dialog', d => d.accept())
+  await click('Google 환불 기록')
+  await show('REFUNDED')
+  assert.equal(records.length,1)
+  assert.deepEqual(Object.keys(records[0]).sort(),['reason','requestId'])
+  assert.match(records[0].requestId,/^[a-f0-9-]{36}$/)
+  assert.equal(await dialog.getByRole('button',{name:'Google 환불 기록'}).count(),0)
+  assert.equal(refundCalls.length,4)
   assert.deepEqual(errors, [])
-  console.log('가입·초대·이용권·판매 제한·전환·승인 대기·부분 환불·중복 결제·문의 보관 검사 통과')
+  console.log('가입·초대·이용권·판매 제한·전환·승인 대기·부분 환불·중복 결제·문의 보관·환불액 변경·중도해지·수동 송금 기록·처리 불명·질문권 환불 기록 검사 통과')
 }
 
 async function main() {
