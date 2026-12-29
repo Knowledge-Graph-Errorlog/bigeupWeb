@@ -17,7 +17,17 @@ import {
 } from './consoleApi'
 import { Loading, type Props } from './Dashboard'
 
-export function Modal({ close, title, children }: { close: () => void; title: string; children: ReactNode }) {
+export function Modal({
+  close,
+  title,
+  children,
+  wide,
+}: {
+  close: () => void
+  title: string
+  children: ReactNode
+  wide?: boolean
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
@@ -25,7 +35,7 @@ export function Modal({ close, title, children }: { close: () => void; title: st
     return () => el.close()
   }, [])
   return (
-    <dialog ref={ref} className="admin-dialog" onCancel={close}>
+    <dialog ref={ref} className={'admin-dialog' + (wide ? ' wide' : '')} onCancel={close}>
       <div className="row">
         <h2>{title}</h2>
         <button aria-label="닫기" onClick={close}>
@@ -47,6 +57,8 @@ const names: Record<string, string> = {
   LOGOUT: '모든 기기 로그아웃',
   CAMPAIGN: '초대코드 생성',
   STOP: '초대코드 중지',
+  LECTURE_APPROVE: '강의 승인',
+  LECTURE_REJECT: '강의 반려',
 }
 const orderNames: Record<string, string> = {
   PAID: '결제 완료',
@@ -65,7 +77,7 @@ function History({ list }: { list: Log[] }) {
           <span>
             {names[l.action]}　{l.detail}
             <small>
-              {l.actor ? '운영자 #' + l.actor + ' → ' + (l.memberId ? '회원 #' + l.memberId : '이벤트') + ' · ' : ''}
+              {l.actor ? '운영자 #' + l.actor + ' → ' + (l.memberId ? '회원 #' + l.memberId : l.action.startsWith('LECTURE') ? '강의' : '이벤트') + ' · ' : ''}
               {l.reason}
             </small>
           </span>

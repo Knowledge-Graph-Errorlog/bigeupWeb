@@ -3,6 +3,7 @@ import {
   LayoutGrid,
   ChartNoAxesCombined,
   BookOpen,
+  CirclePlay,
   Users,
   WalletCards,
   MessagesSquare,
@@ -21,6 +22,7 @@ import Inquiries from './Inquiries'
 import Reports from './Reports'
 import { client, useData } from './consoleApi'
 import { Dashboard, Rankings } from './Dashboard'
+import Lectures from './Lectures'
 import { Directory, Campaigns, Settings } from './Operations'
 import './console.css'
 
@@ -32,6 +34,7 @@ const menu = [
   ['orders', '결제 관리', WalletCards],
   ['inquiries', '고객센터', MessagesSquare],
   ['reports', '오류 신고', Flag],
+  ['lectures', '미승인 콘텐츠', CirclePlay],
   ['campaigns', '이벤트 관리', Ticket],
   ['settings', '운영 설정', Settings2],
 ] as const
@@ -45,7 +48,7 @@ export default function Console({ admin, denied }: { admin: AdminApi; denied: (a
   const [opened, open] = useState(false)
   const request = useMemo(() => client(denied, admin), [denied, admin])
   const demo = adminDemo()
-  const { data: counts, reload: refreshCounts } = useData<{ inquiries: number; reports: number }>(
+  const { data: counts, reload: refreshCounts } = useData<{ inquiries: number; reports: number; lectures?: number }>(
     request,
     'pending-counts',
     revision,
@@ -67,10 +70,10 @@ export default function Console({ admin, denied }: { admin: AdminApi; denied: (a
         </div>
         <nav aria-label="관리자 메뉴">
           {menu.map(([key, label, Icon], i) => {
-            const count = key === 'reports' || key === 'inquiries' ? counts?.[key] : 0
+            const count = key === 'reports' || key === 'inquiries' || key === 'lectures' ? counts?.[key] : 0
             return (
               <div key={key}>
-                {[1, 3, 8].includes(i) && <h4>{i === 1 ? '분석' : i === 3 ? '운영' : '관리'}</h4>}
+                {[1, 3, 9].includes(i) && <h4>{i === 1 ? '분석' : i === 3 ? '운영' : '관리'}</h4>}
                 <button
                   title={label}
                   aria-label={label}
@@ -148,6 +151,7 @@ export default function Console({ admin, denied }: { admin: AdminApi; denied: (a
               {(tab === 'members' || tab === 'orders') && (
                 <Directory {...props} kind={tab} initial={directory} go={go} />
               )}
+              {tab === 'lectures' && <Lectures request={request} revision={revision} onChange={refreshCounts} />}
               {tab === 'campaigns' && <Campaigns {...props} />}
               {tab === 'settings' && <Settings {...props} />}
             </div>
