@@ -1,7 +1,7 @@
 // 교재 결제 API (backend docs/결제-API.md). 금액은 서버가 정한다.
 import { api, post } from './api'
 
-export type CreatedOrder = { orderId: string; orderName: string; amount: number; clientKey: string }
+export type CreatedOrder = { orderId: string; orderName: string; amount: number; clientKey?: string | null; free?: boolean }
 
 export type OrderStatus = 'READY' | 'CONFIRMING' | 'PAID' | 'PARTIAL_CANCELED' | 'CANCELED' | 'FAILED' | 'EXPIRED'
 
@@ -18,6 +18,9 @@ export type Order = {
 
 export const createOrder = (productId: string) => post<CreatedOrder>('/api/v1/pass/orders', { productId })
 
+export const convertOrder = (orderId: string) =>
+  api<Order>(`/api/v1/pass/orders/${encodeURIComponent(orderId)}/convert`, { method: 'POST' })
+
 export const confirmOrder = (orderId: string, paymentKey: string, amount: number) =>
   post<Order>(`/api/v1/pass/orders/${encodeURIComponent(orderId)}/confirm`, { paymentKey, amount })
 
@@ -31,7 +34,7 @@ export const subjectName = (key: string) => SUBJECTS.find((s) => s.key === key)?
 
 export type Book = { subject: string; kind: 'TRIAL' | 'PAID'; until?: string | null; expired?: boolean }
 export type Books = { subjects: string[]; books?: Book[] }
-export type Price = { productId: string; price: number; listPrice: number; owned: boolean }
+export type Price = { productId: string; price: number; listPrice: number; owned: boolean; credits?: number; useUntil?: string }
 export const getPrices = () => api<Price[]>('/api/v1/pass/prices')
 export const getUsage = () => api<{ left: number }>('/api/v1/ai/usage')
 export const redeemFixed = (code: string) =>

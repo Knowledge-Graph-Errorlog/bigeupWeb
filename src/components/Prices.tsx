@@ -44,6 +44,8 @@ export function usePrice(product: Product | undefined) {
   const showOriginal = !owned && original && price != null && price > 0 && original > price ? original : null
   return {
     owned, discounted, price, original: showOriginal,
+    credits: !owned && price != null ? row?.credits : undefined,
+    useUntil: price != null ? row?.useUntil : undefined,
     label: owned ? '구매 완료' : price === 0 ? '무료 전환' : price != null ? won(price) : prices === 'loading' ? '가격 확인 중' : '가격 확인 필요',
   }
 }

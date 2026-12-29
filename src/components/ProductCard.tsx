@@ -26,7 +26,7 @@ export default function ProductCard({ product }: { product: Product }) {
         <Link to={`/pass/${product.id}`} className="mt-2 font-bold hover:underline sm:text-lg">
           {product.name}
         </Link>
-        <p className="mt-1 text-sm text-ink-soft">AI 선생님 질문 {isPass && '합계 '}{product.aiQuestions}개 포함</p>
+        <p className="mt-1 text-sm text-ink-soft">{quote.credits != null ? '추가 지급 AI 질문권 ' + quote.credits + '개' : 'AI 선생님 질문 ' + (isPass ? '합계 ' : '') + product.aiQuestions + '개 포함'}</p>
         {quote.original && <s className="mt-3 text-sm text-ink-faint decoration-seal">{won(quote.original)}</s>}
         <p className={`${quote.original ? 'mt-0.5' : 'mt-3'} text-xl font-bold`}>
           {quote.label}
@@ -44,7 +44,7 @@ export default function ProductCard({ product }: { product: Product }) {
             to={`/checkout/${product.id}`}
             className="rounded-lg bg-seal py-2.5 text-center text-sm font-bold text-white hover:bg-seal-deep"
           >
-            바로 구매
+            {quote.price === 0 ? '무료 전환' : '바로 구매'}
           </Link>}
         </div>
       </div>

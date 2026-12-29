@@ -21,6 +21,7 @@ async function run(browser) {
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   let kept = false, fixedUsed = false, voucher = false, owner = false, signup = false, admin = false
+  let conversions = 0, free = true, reject = false
   let details = 0, grants = 0, price = 11000, listPrice = 29900, orders = 0
   await page.addInitScript(() => {
     localStorage.setItem('bigeup-web-tokens', JSON.stringify({ accessToken: 'mock', refreshToken: 'mock' }))
@@ -46,9 +47,15 @@ async function run(browser) {
         return res({ nextStep: 'HOME' })
       case 'pass/orders':
         orders++
-        return res({ amount: 17900, orderId: 'mock' })
+        return res({ amount: price === 0 ? 0 : 17900, orderId: 'mock', free: price === 0 && free })
+      case 'pass/orders/mock/convert':
+        assert.equal(req.method(), 'POST')
+        assert.equal(req.postData(), null)
+        conversions++
+        if (reject) return res({ code: 'PASS_PRICE_CHANGED' }, 409)
+        return res({ orderId: 'mock', productId: 'pass-3', amount: 0, status: 'PAID' })
       case 'pass/prices':
-        return res([{ productId: 'pass-3', price: owner ? 0 : price, listPrice, owned: owner }])
+        return res([{ productId: 'pass-3', price: owner ? 0 : price, listPrice, owned: owner, credits: price ? 100 : 0, useUntil: "2027-11-18" }])
       case 'pass/books':
         return res({ subjects: ['math-algebra'], books: grants ? [{ subject: 'math-prob-stat', kind: 'TRIAL', until }] : [] })
       case 'ai/usage':
@@ -131,6 +138,8 @@ async function run(browser) {
 
   await go('/pass/pass-3')
   await show('₩11,000')
+  await show('2027-11-18까지')
+  await show('AI 질문권 100개')
   await go('/checkout/pass-3')
   await show('상품 가격이 변경 중이에요')
   assert.equal(orders,1)
@@ -138,12 +147,33 @@ async function run(browser) {
   await go('/pass/pass-3')
   await show('무료 전환 안내')
   await go('/checkout/pass-3')
-  await show('무료 전환 대상이에요')
+  await show('추가 지급되는 AI 질문권 0개')
+  const convert = page.getByRole('button', { name: '무료 전환하기' })
+  await convert.waitFor()
+  assert.equal(await convert.isDisabled(), true)
+  assert.equal(conversions, 0)
+  await page.getByRole('checkbox').first().check()
+  await convert.click()
+  await show('패스 무료 전환을 완료했어요')
+  assert.equal(conversions, 1)
+  free = false
+  await go('/checkout/pass-3')
+  await show('상품 가격이 변경 중이에요')
+  assert.equal(conversions, 1)
+  free = true
+  reject = true
+  await go('/checkout/pass-3')
+  await convert.waitFor()
+  await page.getByRole('checkbox').first().check()
+  await convert.click()
+  await show('가격이 달라졌어요')
+  assert.equal(conversions, 2)
+  assert.equal(await convert.isDisabled(), true)
   price = 18600
   listPrice = 27900
   await go('/checkout/pass-3')
   await show('상품 가격이 변경 중이에요')
-  assert.equal(orders,1)
+  assert.equal(orders,4)
   price = 11000
   listPrice = 29900
   await go('/refund')
