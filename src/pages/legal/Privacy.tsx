@@ -29,7 +29,7 @@ const KEEP = [
   { what: '얼리버드 휴대폰 번호', how: '안내가 끝나면 파기' },
 ]
 
-const PROCESSORS = [
+const ENTRUST = [
   { who: '알리고', what: '카카오톡 알림톡 인증번호 발송' },
   { who: '토스페이먼츠(주)', what: '결제 처리, 환불' },
   { who: 'Amazon Web Services', what: '서버, 데이터 저장' },
@@ -37,7 +37,7 @@ const PROCESSORS = [
 
 function processors(updated: boolean) {
   return [
-    ...PROCESSORS,
+    ...ENTRUST,
     { who: 'Anthropic, PBC (미국)', what: updated
       ? '질문 분류를 위해 질문 내용을 전송합니다. 답변 생성이나 손풀이 읽기에 사용될 때는 질문과 손풀이 그림도 전송합니다.'
       : 'AI 선생님 답변 생성, 손풀이 읽기 — 질문 내용과 손풀이 그림을 질문할 때마다 전송' },
