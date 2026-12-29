@@ -1,5 +1,6 @@
 // 개발 서버 주소가 없는 로컬 시연에만 쓰는 메모리 데이터.
 import type { Campaign, Day, Log, Person, Stats } from './consoleApi'
+import type { Lecture } from './lecturePreview'
 import { findProduct } from '../../data/products'
 const pass = findProduct('pass-3')!
 const single = findProduct('prob')!
@@ -77,12 +78,47 @@ function stats(n: number): Stats {
     depletion: { eligible: 172, exhausted: 58, medianDays: 17, observed: 42, converted: 12, topupReady: true },
   }
 }
+const lectures: Lecture[] = [
+  ['C0126', 'concept', '같은 것이 있는 순열', 183000, true],
+  ['2022-수능-홀수형-확률과 통계-26', 'problem', '2022학년도 수능 26번 문제 읽기', 74000, true],
+  ['2022-수능-홀수형-확률과 통계-26', 'solution', '2022학년도 수능 26번 해설', 241000, false],
+].map(([contentId, kind, title, lengthMs, checkOk], i) => ({
+  id: String(i + 1),
+  contentId,
+  kind,
+  title,
+  lengthMs,
+  checkOk,
+  bundle: String(i + 1).repeat(20),
+  createdAt: now(),
+  status: 'PENDING',
+  decidedAt: null,
+  reason: null,
+  replaced: false,
+})) as Lecture[]
+let deployedAt: string | null = null
+export const demoPending = () => lectures.filter((x) => x.status === 'PENDING').length
+function demoLectures(id: string | undefined, status: string | null, body: unknown) {
+  if (id === 'deploy')
+    return { enabled: true, waiting: false, error: null, startedAt: deployedAt, runStatus: deployedAt && 'success', runUrl: null }
+  if (!id) return { items: lectures.filter((x) => x.status === status), more: false, stale: false }
+  const review = lectures.find((x) => x.id === id)!
+  if (body) {
+    const d = body as Pick<Lecture, 'status' | 'reason'>
+    if (d.status === 'APPROVED' || review.status === 'APPROVED') deployedAt = now()
+    Object.assign(review, { status: d.status, reason: d.reason, decidedAt: now() })
+    return undefined
+  }
+  const beats = [{ id: 'a1', caption: '시연용 자막입니다. 음성은 없습니다.' }]
+  return structuredClone({ review, script: { beats }, visuals: null, check: null, clips: [{ id: 'a1', url: '', ms: 1000 }] })
+}
 export function demo(path: string, body?: unknown) {
   const [url, query] = path.split('?'),
     parts = url.split('/'),
     p = new URLSearchParams(query)
   const q = p.get('q') || '',
     n = Number(p.get('days') || 7)
+  if (parts[0] === 'lectures') return demoLectures(parts[1], p.get('status'), body)
   if (url === 'dashboard') return stats(n)
   if (url === 'content/rankings') {
     const list = ['수능 28번', '6월 모의평가 21번', '수능 30번', '9월 모의평가 19번', '수능 24번'].map((title, i) => ({

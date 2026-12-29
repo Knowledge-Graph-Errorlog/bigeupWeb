@@ -488,6 +488,34 @@
   line-height: 2;
   overflow-x: auto;
 }
+.admin-dialog.wide {
+  width: min(1180px, 96vw);
+}
+.lecture-frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  /* 앱 화면 비율(아이패드 가로). 버튼이 함께 보이게 높이를 넘지 않는다 */
+  aspect-ratio: 1.44;
+  max-height: 62dvh;
+  max-width: calc(62dvh * 1.44);
+  margin: 12px auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f5f7f9;
+}
+.lecture-title {
+  font-weight: 650;
+  text-align: left;
+}
+.warn,
+.admin-dialog p.warn {
+  color: var(--red);
+}
+.admin-dialog summary {
+  cursor: pointer;
+  font-size: 14px;
+}
 @media (max-width: 1120px) {
   .sheet {
     padding: 20px 18px;
@@ -495,6 +523,11 @@
   .rail {
     width: 180px;
     padding: 0 8px;
+  }
+  .rail button,
+  .rail a {
+    gap: 8px;
+    padding: 11px 8px;
   }
   .box {
     padding: 17px;

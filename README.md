@@ -22,7 +22,7 @@ pnpm preview   # 빌드 결과 미리보기
 | `/checkout/success` · `/checkout/fail` | 결제창에서 돌아오는 곳. 성공이면 서버가 승인하고 교재가 열린다 |
 | `/login` · `/signup` · `/auth/kakao/callback` · `/auth/naver/callback` · `/auth/google/callback` | 앱과 같은 소셜 로그인(카카오·구글·애플, 네이버는 숨김), 웹 가입 마무리(약관·필요 시 전화 인증·닉네임·선택 초대코드) |
 | `/me` | 내 정보 — 계정(닉네임·응시·로그인 방법), 교재·체험 기간, AI 잔량, 초대코드·이용권, 과목 지정 코드, 선택 동의, 로그아웃 |
-| `/admin` | 운영자 콘솔: 대시보드, AI·콘텐츠 분석, 회원·결제 관리, 고객센터 문의, 오류 신고, 이벤트 코드, 운영 설정. 서버의 `ADMIN_ACCOUNT_EMAILS`에 등록된 구글 계정으로 다시 로그인하고 `GET /api/v1/admin/me` 확인을 통과해야 한다. 대화를 고르면 연락처와 글을 조회한다. 서버 주소가 비어 있고 개발 모드 또는 `VITE_ADMIN_DEMO=1`인 경우에만 시연 데이터를 사용한다. |
+| `/admin` | 운영자 콘솔: 대시보드, AI·콘텐츠 분석, 회원·결제 관리, 고객센터 문의, 오류 신고, 이벤트 코드, 미승인 콘텐츠(강의 승인), 보관 문의, 운영 설정. 서버의 `ADMIN_ACCOUNT_EMAILS`에 등록된 구글 계정으로 다시 로그인하고 `GET /api/v1/admin/me` 확인을 통과해야 한다. 대화를 고르면 연락처와 글을 조회한다. 서버 주소가 비어 있고 개발 모드 또는 `VITE_ADMIN_DEMO=1`인 경우에만 시연 데이터를 사용한다. |
 | `/terms` · `/privacy` · `/refund` | 이용약관·개인정보 처리방침·환불·배송 정책 (앱도 이 주소를 연다). 법률 검토 전 초안 |
 
 - 비로그인 상품 정보는 `src/data/products.ts`, 회원별 가격은 `GET /api/v1/pass/prices`, 결제 금액은 새 주문 응답에서 받는다. 교재 환불 공통 문구는 `src/data/sales.ts`에서 관리하고 변경 시 `src/pages/legal/Refund.tsx` 본문과 대조한다. 앱 AI 추가 구매의 금액은 스토어에서 확인한다.
@@ -59,6 +59,18 @@ NODE_PATH=../frontend/node_modules node tests/benefits.cjs
 3. 운영자 답장을 보낸 뒤 학생 앱의 대화, 읽음 표시와 웹의 대기 수를 확인한다. 운영 시간 밖에는 연락처 양식과 첫 자동 안내도 확인한다.
 4. 테스트 학생이 접수한 신고를 처리한 뒤 전체 목록에서 되돌리고 미처리 목록에 다시 나타나는지 확인한다.
 5. 운영자 권한이 해제되어 서버가 403을 반환하면 열려 있던 대화와 연락처도 사라져야 한다.
+
+## 강의 미리보기 (앱 연동)
+
+`/admin`의 미승인 콘텐츠는 앱의 미리보기 화면을 iframe으로 열어 학생 화면과 똑같이 보여 준다. 주소는 `VITE_LECTURE_PREVIEW_URL`이다. 앱이 강의를 그렸다고 알려야 승인 버튼이 켜진다. 서버 API는 backend `docs/콘텐츠-API.md` "강의 승인"에 있다.
+
+두 화면은 `postMessage`로만 이야기하고, 서로 상대 주소(origin)를 확인한다. 로그인 정보는 넘기지 않는다.
+
+1. 앱 → 어드민 `{ source: 'bigeup-lecture-preview', type: 'ready' }`: 앱이 뜨면 보낸다.
+2. 어드민 → 앱 `{ source: 'bigeup-admin', type: 'show', version: 1, id, kind, title, bundle, script, visuals, clips }`
+   - `kind`는 `concept`, `problem`(문제 읽기), `solution`(해설). `script`는 앱 `parseScript`가 받는 모양이고 그 안의 `kind`는 `concept`이나 `problem`이다.
+   - `visuals`는 studio 도형 또는 null, `clips`는 재생 순서대로 `{ id: 조각 이름, url, ms }`. `url`은 한 시간 뒤 막힌다.
+3. 앱 → 어드민 `{ source: 'bigeup-lecture-preview', type: 'shown', bundle }`: 모두 그릴 수 있을 때만 보낸다. 모르는 도형이 있거나 대본이 틀리면 `{ …, type: 'error', bundle, message }`를 보낸다.
 
 ## 결제·로그인 설정 (`.env.example`)
 - `VITE_API_BASE_URL`: 백엔드 주소. 결제 API는 backend `docs/결제-API.md`, 로그인은 `docs/로그인-API.md`
