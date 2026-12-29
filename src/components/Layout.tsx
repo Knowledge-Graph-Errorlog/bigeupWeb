@@ -17,7 +17,7 @@ const ANCHORS = [
 export default function Layout() {
   const { pathname } = useLocation()
   const loggedIn = useLoggedIn()
-  // 마스터 계정으로 로그인했을 때만 관리자 화면으로 가는 버튼
+  // 등록된 운영자 계정으로 로그인했을 때만 관리자 화면으로 가는 버튼
   const adminLink = useAdminLink()
   useSmoothAnchors()
   // 페이지를 옮기면 맨 위로. scrollTo의 반환값(최신 Chrome은 Promise)을 effect에서 돌려주면

@@ -1,4 +1,5 @@
-// 시연용 관리자 데이터. 서버가 나오기 전에 화면을 보려고 둔다 — 모두 지어낸 것이고 이 탭의 메모리에만 있다 (새로 고치면 처음으로).
+// 시연용 관리자 데이터. 서버 주소가 없는 환경에서만 쓴다 — 모두 지어낸 것이고 이 탭의 메모리에만 있다 (새로 고치면 처음으로).
+import { orderThreads, waitingSince } from './rules'
 import type { AdminApi, Report, SupportMessage, SupportThread } from './types'
 
 const MIN = 60_000
@@ -43,7 +44,8 @@ function seed(now: number): { threads: SupportThread[]; reports: Report[] } {
       ],
     },
   ]
-  const report = (id: number, ago: number, r: Omit<Report, 'id' | 'at' | 'contentEdition' | 'appVersion' | 'platform' | 'done'> & Partial<Pick<Report, 'platform' | 'done'>>): Report => ({
+  const report = (id: number, ago: number, r: Omit<Report, 'memberId' | 'id' | 'at' | 'contentEdition' | 'appVersion' | 'platform' | 'done'> & Partial<Pick<Report, 'platform' | 'done'>>): Report => ({
+    memberId: `demo${id}`,
     id: `r${id}`,
     at: now - ago,
     contentEdition: 'c8278bb',
@@ -69,7 +71,25 @@ export function createMockAdminApi(now: number = Date.now()): AdminApi {
   const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
   let n = 0
   return {
-    threads: () => wait(copy(db.threads)),
+    threads(waiting) {
+      const all = orderThreads(db.threads).map((t) => {
+        const last = t.messages.filter((m) => m.from !== 'SYSTEM').at(-1)!
+        const since = waitingSince(t)
+        return {
+          memberId: t.memberId, nickname: t.nickname, hasContact: !!t.contact,
+          lastText: last.text.slice(0, 100), lastFrom: last.from, lastAt: last.at,
+          waiting: since !== null, waitingSince: since,
+        }
+      })
+      const threads = waiting === undefined ? all.sort((a, b) => b.lastAt - a.lastAt) : all.filter((t) => t.waiting === waiting)
+      return wait({ threads, waitingCount: all.filter((t) => t.waiting).length, next: null })
+    },
+    messages(memberId, after) {
+      const t = db.threads.find((x) => x.memberId === memberId)
+      if (!t) return Promise.reject(new Error('NOT_FOUND'))
+      const start = after ? t.messages.findIndex((m) => m.id === after) + 1 : 0
+      return wait(copy({ ...t, messages: t.messages.slice(start) }))
+    },
     reply(memberId, text) {
       const t = db.threads.find((x) => x.memberId === memberId)
       if (!t) return Promise.reject(new Error('NOT_FOUND'))
@@ -77,7 +97,7 @@ export function createMockAdminApi(now: number = Date.now()): AdminApi {
       t.messages.push(m)
       return wait(copy(m))
     },
-    reports: () => wait(copy(db.reports)),
+    reports: (done) => wait({ reports: copy(db.reports.filter((r) => done === undefined || r.done === done)), next: null }),
     setReportDone(id, done) {
       const r = db.reports.find((x) => x.id === id)
       if (r) r.done = done
