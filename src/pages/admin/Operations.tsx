@@ -70,6 +70,10 @@ const orderNames: Record<string, string> = {
   CONFIRMING: '승인 중',
   FAILED: '실패',
 }
+function duplicateOrder(order: Order) {
+  return order.duplicate === 1 || order.duplicate === true
+}
+
 function History({ list }: { list: Log[] }) {
   return (
     <>
@@ -277,6 +281,11 @@ function Receipt({ request, id, close, go, refresh }: Details) {
           <p>
             주문 {number(o.amount)}원 · 취소 {number(o.canceled)}원　{o.failure}
           </p>
+          {duplicateOrder(o) && (
+            <p role="alert" className="font-bold text-seal-deep">
+              중복 결제 확인 필요 · 같은 회원의 다른 주문과 결제·교재 지급 내역을 대조해 주세요. 자동 환불되지 않습니다.
+            </p>
+          )}
           {o.memberId && (
             <button className="btn" onClick={() => go('members', o.memberId!)}>
               회원 #{o.memberId} 보기
@@ -402,7 +411,10 @@ export function Directory({
                         <td>{m.product}</td>
                         <td>{number(m.amount)}원</td>
                         <td>{number(m.canceled)}원</td>
-                        <td>{orderNames[m.status]}</td>
+                        <td>
+                          {orderNames[m.status]}
+                          {duplicateOrder(m) && <div className="font-bold text-seal-deep">중복 결제 확인 필요</div>}
+                        </td>
                         <td>{m.books}권</td>
                       </>
                     )}

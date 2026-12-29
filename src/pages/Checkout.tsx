@@ -6,7 +6,7 @@ import { USE_PERIOD } from '../data/company'
 import { findProduct, won } from '../data/products'
 import { ApiError } from '../lib/api'
 import { useLoggedIn } from '../lib/auth'
-import { createOrder, convertOrder, getPrices, type CreatedOrder, type Price } from '../lib/pass'
+import { availabilityUnknown, busyOrder, notReady, createOrder, convertOrder, getPrices, type CreatedOrder, type Price } from '../lib/pass'
 import { loadTossWidgets, type TossWidgets } from '../lib/toss'
 import NotFound from './NotFound'
 
@@ -39,7 +39,8 @@ function CheckoutFor({ id }: { id: string | undefined }) {
       try {
         const quote = (await getPrices()).find(row => row.productId === product.id)
         if (quote?.owned) return setError({ text: '이미 가진 교재예요.', owned: true })
-        if (!quote || !matchesCatalog(product,quote)) return setError({ text: priceMismatch })
+        if (quote?.available !== true) return setError({ text: quote?.available === false ? notReady : availabilityUnknown })
+        if (!matchesCatalog(product,quote)) return setError({ text: priceMismatch })
         setEstimate(quote)
         const created = await createOrder(product.id)
         if (!created.orderId || created.amount !== quote.price || (created.free === true) !== (quote.price === 0)) {
@@ -66,7 +67,8 @@ function CheckoutFor({ id }: { id: string | undefined }) {
           navigate(`/signup?next=${encodeURIComponent(location.pathname)}`, { replace: true })
         else if (e instanceof ApiError && e.code === 'PASS_ALREADY_OWNED') setError({ text: '이미 가진 교재예요.', owned: true })
         else if (e instanceof ApiError && e.code === 'PASS_PRICE_CHANGED') setError({ text: priceMismatch })
-        else if (e instanceof ApiError && e.code === 'PASS_BUSY') setError({ text: '다른 주문을 처리하고 있어요. 잠시 후 다시 시도해 주세요.' })
+        else if (e instanceof ApiError && e.code === 'PASS_NOT_READY') setError({ text: notReady })
+        else if (e instanceof ApiError && e.code === 'PASS_BUSY') setError({ text: busyOrder })
         else if (e instanceof ApiError && e.code === 'PASS_UNAVAILABLE') setError({ text: '지금은 결제할 수 없어요. 잠시 뒤 다시 시도해 주세요.' })
         // 서버 주소가 없거나 결제 API가 아직 배포되지 않았을 때 (결제 오픈 전)
         else if (e instanceof ApiError && (e.code === 'NO_SERVER' || e.status === 404)) setError({ text: '결제 준비 중이에요. 곧 열려요.' })
@@ -92,6 +94,8 @@ function CheckoutFor({ id }: { id: string | undefined }) {
           setError({ text: '전환 결과를 확인하지 못했어요. 내 교재를 확인해 주세요.' })
         }
       } catch (e) {
+        if (e instanceof ApiError && e.code === 'PASS_BUSY') return setError({ text: busyOrder })
+        if (e instanceof ApiError && e.code === 'PASS_NOT_READY') return setError({ text: notReady })
         setError({ text: e instanceof ApiError && e.code === 'PASS_PRICE_CHANGED'
           ? '가격이 달라졌어요. 상품 페이지에서 새 전환 금액을 확인해 주세요.'
           : '전환 결과를 확인하지 못했어요. 내 교재를 확인해 주세요.' })
@@ -210,11 +214,11 @@ function CheckoutFor({ id }: { id: string | undefined }) {
             onClick={pay}
             className="mt-5 w-full rounded-xl bg-seal py-4 text-lg font-bold transition hover:bg-seal-deep disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {free ? '무료 전환하기' : order ? amount + ' 결제하기' : '결제 준비 중'}
+            {free ? '무료 전환하기' : order ? amount + ' 결제하기' : error ? '결제 불가' : '결제 준비 중'}
           </button>
 
           {error && (
-            <p className="mt-4 rounded-lg bg-white/10 px-3 py-2.5 text-sm">
+            <p role="alert" className="mt-4 rounded-lg bg-white/10 px-3 py-2.5 text-sm">
               {error.text}{' '}
               {free && <Link className="underline" to="/me">내 교재 보기</Link>}
               {error.owned && (

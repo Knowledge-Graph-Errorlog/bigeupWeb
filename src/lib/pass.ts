@@ -34,7 +34,10 @@ export const subjectName = (key: string) => SUBJECTS.find((s) => s.key === key)?
 
 export type Book = { subject: string; kind: 'TRIAL' | 'PAID'; until?: string | null; expired?: boolean }
 export type Books = { subjects: string[]; books?: Book[] }
-export type Price = { productId: string; price: number; listPrice: number; owned: boolean; credits?: number; useUntil?: string }
+export type Price = { productId: string; price: number; listPrice: number; owned: boolean; available?: boolean; credits?: number; useUntil?: string }
+export const notReady = '아직 준비 중인 교재가 포함돼 있어요. 모든 교재가 준비되면 구매할 수 있어요.'
+export const availabilityUnknown = '판매 여부를 확인할 수 없어요. 잠시 후 다시 확인해 주세요.'
+export const busyOrder = '다른 주문을 처리 중이에요. 중복 결제하지 말고 잠시 후 내 교재를 확인해 주세요.'
 export const getPrices = () => api<Price[]>('/api/v1/pass/prices')
 export const getUsage = () => api<{ left: number }>('/api/v1/ai/usage')
 export const redeemFixed = (code: string) =>

@@ -40,11 +40,13 @@ export default function ProductCard({ product }: { product: Product }) {
           >
             자세히 보기
           </Link>
-          {quote.owned ? <Link className="py-2.5 text-center font-bold" to="/me">내 교재 보기</Link> : <Link
+          {quote.owned ? <Link className="py-2.5 text-center font-bold" to="/me">내 교재 보기</Link> : quote.blocked ?
+            <button disabled className="rounded-lg bg-paper-deep py-2.5 text-sm font-bold text-ink-soft">{quote.label}</button> :
+          <Link
             to={`/checkout/${product.id}`}
             className="rounded-lg bg-seal py-2.5 text-center text-sm font-bold text-white hover:bg-seal-deep"
           >
-            {quote.price === 0 ? '무료 전환' : '바로 구매'}
+            {quote.guest ? '로그인 후 확인' : quote.price === 0 ? '무료 전환' : '바로 구매'}
           </Link>}
         </div>
       </div>

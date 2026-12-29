@@ -21,6 +21,10 @@ async function run(browser) {
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   let kept = false, fixedUsed = false, voucher = false, owner = false, signup = false, admin = false
+  let emptyStats = true, available = true, blockOrder = false, orderStatus = ''
+  const receipt = { id: 'sample1', product: '모의주문', memberId: '123', amount: 18900, canceled: 0,
+    status: 'PAID', books: 1, createdAt: until, duplicate: 1 }
+  const pending = () => ({ orderId: 'mock', status: orderStatus, productId: 'pass-3', amount: 11000 })
   let conversions = 0, free = true, reject = false
   let details = 0, grants = 0, price = 11000, listPrice = 29900, orders = 0
   await page.addInitScript(() => {
@@ -46,6 +50,7 @@ async function run(browser) {
         signup = false
         return res({ nextStep: 'HOME' })
       case 'pass/orders':
+        if (blockOrder) return res({ code: 'PASS_NOT_READY' }, 409)
         orders++
         return res({ amount: price === 0 ? 0 : 17900, orderId: 'mock', free: price === 0 && free })
       case 'pass/orders/mock/convert':
@@ -55,7 +60,7 @@ async function run(browser) {
         if (reject) return res({ code: 'PASS_PRICE_CHANGED' }, 409)
         return res({ orderId: 'mock', productId: 'pass-3', amount: 0, status: 'PAID' })
       case 'pass/prices':
-        return res([{ productId: 'pass-3', price: owner ? 0 : price, listPrice, owned: owner, credits: price ? 100 : 0, useUntil: "2027-11-18" }])
+        return res([{ productId: 'pass-3', price: owner ? 0 : price, listPrice, available, owned: owner, credits: price ? 100 : 0, useUntil: "2027-11-18" }])
       case 'pass/books':
         return res({ subjects: ['math-algebra'], books: grants ? [{ subject: 'math-prob-stat', kind: 'TRIAL', until }] : [] })
       case 'ai/usage':
@@ -74,16 +79,22 @@ async function run(browser) {
         grants++
         voucher = false
         return res({ result: 'APPLIED', until })
+      case 'pass/orders/mock':
+        return res(pending())
       case 'pass/orders/mock/confirm':
+        if (orderStatus) return res(pending())
         return res({ code: 'PASS_PRICE_CHANGED' }, 409)
       case 'pass/redeem':
         if (fixedUsed || req.postDataJSON().code !== 'FIXED') return res({ code: 'ADMIN_CONFLICT' }, 409)
         fixedUsed = true
         return res({ subject: 'math-calculus1', until })
+      case 'admin/orders': return res({ items: [receipt, { ...receipt, id: 'sample2', duplicate: 0 }], more: false })
+      case 'admin/orders/sample1': return res({ order: receipt, events: [] })
+      case 'admin/settings': return res({ refund: false })
       case 'admin/me':
         return admin ? res({}) : res({ code: 'FORBIDDEN' }, 403)
       case 'admin/dashboard':
-        return res({ current: [day], previous: [day], features: [], average: 1, median: 1, users: 1,
+        return res({ current: emptyStats ? [] : [day], previous: emptyStats ? [] : [day], features: [], average: 1, median: 1, users: 1,
           buyers: 0, revenuePerBuyer: 0, costPerBuyer: 0, asOf: until })
       case 'admin/pending-counts':
         return res({ inquiries: 0, reports: 0 })
@@ -136,6 +147,24 @@ async function run(browser) {
   await click('지정 교재 받기')
   await show('이미 사용했거나 등록할 수 없는')
 
+  available = false
+  await go('/pass')
+  await page.getByRole('button', { name: '판매 준비 중' }).first().waitFor()
+  assert.equal(await page.locator('a[href="/checkout/pass-3"]').count(), 0)
+  await go('/pass/pass-3')
+  await page.getByRole('button', { name: '판매 준비 중' }).waitFor()
+  assert.equal(await page.locator('a[href="/checkout/pass-3"]').count(), 0)
+  await go('/checkout/pass-3')
+  await show('아직 준비 중인 교재가')
+  available = undefined
+  await go('/checkout/pass-3')
+  await show('판매 여부를 확인할 수 없어요')
+  assert.equal(orders, 0)
+  available = true
+  blockOrder = true
+  await go('/checkout/pass-3')
+  await show('아직 준비 중인 교재가')
+  blockOrder = false
   await go('/pass/pass-3')
   await show('₩11,000')
   await show('2027-11-18까지')
@@ -185,6 +214,14 @@ async function run(browser) {
   owner = false
   await go('/checkout/success?paymentKey=test&orderId=mock&amount=11000')
   await show('새 가격 확인하기')
+  orderStatus = 'PARTIAL_CANCELED'
+  await go('/checkout/success?paymentKey=test&orderId=mock&amount=11000&attempt=2')
+  await show('일부 금액이 환불된 주문이에요')
+  assert.equal(await page.getByText('다시 결제하기').count(), 0)
+  orderStatus = 'CONFIRMING'
+  await go('/checkout/success?paymentKey=test&orderId=mock&amount=11000&attempt=3')
+  await page.getByText('결제 승인을 기다리고 있어요').waitFor({ timeout: 30000 })
+  assert.equal(await page.getByText('다시 결제하기').count(), 0)
 
   signup = true
   await go('/signup?next=%2Fme')
@@ -201,6 +238,10 @@ async function run(browser) {
   admin = true
   await page.setViewportSize({ width: 1440, height: 1000 })
   await go('/admin')
+  await show('비교할 기간의 일별 통계')
+  emptyStats = false
+  await click('다시 불러오기')
+  await show('일별 추이')
   await page.getByText('보관 문의', { exact: true }).first().click()
   await show('회원 #123')
   assert.equal(details, 0)
@@ -216,8 +257,13 @@ async function run(browser) {
   await click('보관 대상으로 지정')
   await show('일반 문의로 변경')
   assert.equal(kept, true)
+  await page.getByText('결제 관리', { exact: true }).first().click()
+  await show('중복 결제 확인 필요')
+  assert.equal(await page.getByText('중복 결제 확인 필요').count(), 1)
+  await click('sample1 상세')
+  await show('자동 환불되지 않습니다')
   assert.deepEqual(errors, [])
-  console.log('가입·초대·이용권·가격·문의 보관 모의 테스트 통과')
+  console.log('가입·초대·이용권·판매 제한·전환·승인 대기·부분 환불·중복 결제·문의 보관 검사 통과')
 }
 
 async function main() {
@@ -231,4 +277,4 @@ async function main() {
     await browser.close()
   }
 }
-main().catch(e => { console.error(e.message); process.exitCode = 1 })
+main().catch(e => { console.error(e.stack); process.exitCode = 1 })

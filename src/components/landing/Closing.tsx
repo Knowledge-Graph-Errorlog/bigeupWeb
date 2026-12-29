@@ -90,7 +90,7 @@ export function Pricing() {
                 ))}
               </ul>
               <Link to="/pass" className={`mt-9 sm:self-start sm:px-10 ${btnPen}`}>
-                {quote.owned ? '보유 중' : '3권 패스 구매하기'}
+                {quote.owned ? '보유 중' : quote.blocked || quote.guest ? '교재 목록 보기' : '3권 패스 구매하기'}
               </Link>
             </div>
             <BookCover product={pass} className="mx-auto w-full max-w-[220px] max-sm:order-first max-sm:max-w-[170px]" />
@@ -217,7 +217,7 @@ export function BuyBanner() {
         <span className="mr-1.5">{quote.discounted && "단권 보유 할인"}</span>
         <strong className="text-[17px] font-extrabold text-white tabular-nums">{quote.label}</strong>
       </span>
-      <span className="inline-flex h-11 shrink-0 items-center rounded-xl bg-white px-4 text-[15px] font-bold text-pen-deep">{quote.owned ? '내 교재' : '구매하기'}</span>
+      <span className="inline-flex h-11 shrink-0 items-center rounded-xl bg-white px-4 text-[15px] font-bold text-pen-deep">{quote.owned ? '내 교재' : quote.blocked || quote.guest ? '교재 보기' : '구매하기'}</span>
     </Link>
   )
 }

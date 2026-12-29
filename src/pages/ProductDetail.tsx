@@ -74,12 +74,14 @@ export default function ProductDetail() {
           </dl>
 
           {product.kind === 'pass' && <p className="mt-3 text-sm">{upgradeSummary}</p>}
+          {quote.blocked ?
+            <button disabled className="mt-6 rounded-xl bg-paper-deep py-4 text-lg font-bold text-ink-soft">{quote.label}</button> :
           <Link
             to={quote.owned ? '/me' : `/checkout/${product.id}`}
             className="mt-6 rounded-xl bg-seal py-4 text-center text-lg font-bold text-white hover:bg-seal-deep"
           >
-            {quote.owned ? '내 교재 보기' : quote.price === 0 ? '무료 전환 안내' : '바로 구매'}
-          </Link>
+            {quote.owned ? '내 교재 보기' : quote.guest ? '로그인 후 구매 가능 여부 확인' : quote.price === 0 ? '무료 전환 안내' : '바로 구매'}
+          </Link>}
           {product.kind === 'single' && (
             <Link
               to="/pass/pass-3"

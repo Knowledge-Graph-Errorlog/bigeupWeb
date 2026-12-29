@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { won } from '../data/products'
 import { ApiError } from '../lib/api'
-import { confirmOrder, getOrder, subjectName, type Order } from '../lib/pass'
+import { busyOrder, notReady, confirmOrder, getOrder, subjectName, type Order } from '../lib/pass'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -11,6 +11,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 export function CheckoutSuccess() {
   const [params] = useSearchParams()
   const [order, setOrder] = useState<Order | null>(null)
+  const [waiting, setWaiting] = useState(false)
   const [priceChanged, setPriceChanged] = useState(false)
   const [error, setError] = useState('')
   const once = useRef(false)
@@ -35,13 +36,15 @@ export function CheckoutSuccess() {
           o = await getOrder(orderId)
         }
         setOrder(o)
+        if (o.status === 'CONFIRMING' || o.status === 'READY') setWaiting(true)
       } catch (e) {
         if (e instanceof ApiError) {
           if (e.code === 'PASS_PRICE_CHANGED') {
             setPriceChanged(true)
             return setError('보유 교재가 바뀌어 결제 금액이 달라졌어요. 새 가격을 확인한 뒤 다시 주문해 주세요.')
           }
-          if (e.code === 'PASS_BUSY') return setError('다른 주문을 처리 중이에요. 중복 결제하지 말고 잠시 후 내 교재를 확인해 주세요.')
+          if (e.code === 'PASS_NOT_READY') return setError(notReady)
+          if (e.code === 'PASS_BUSY') return setError(busyOrder)
           if (e.code === 'PASS_ALREADY_OWNED') return setError('이미 구매한 교재예요. 내 교재를 확인해 주세요.')
         }
         setError(
@@ -49,15 +52,22 @@ export function CheckoutSuccess() {
             ? '결제 금액이 주문과 달라 결제하지 않았어요. 돈은 빠져나가지 않았어요.'
             : e instanceof ApiError && e.status === 401
               ? '로그인이 끝났어요. 다시 로그인한 뒤 주문 내역을 확인해 주세요.'
-              : '결제 결과를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요.',
+              : '결제 결과를 확인하지 못했어요. 다시 결제하지 말고 잠시 후 내 교재를 확인해 주세요.',
         )
       }
     })()
   }, [params])
 
   if (error) return <Result title="결제를 마치지 못했어요" body={error} detail={<Link className="font-bold underline" to={priceChanged ? '/pass/pass-3' : '/me'}>{priceChanged ? '새 가격 확인하기' : '내 교재 보기'}</Link>} />
+  if (waiting) return <Result title="결제 승인을 기다리고 있어요"
+    body="다시 결제하지 말고 잠시 후 내 교재를 확인해 주세요. 계속 처리 중이면 주문 번호와 함께 고객센터에 문의해 주세요."
+    detail={<><p>주문 번호 {order?.orderId}</p><Link to="/me" className="font-bold underline">내 교재 보기</Link></>} />
   if (!order || order.status === 'CONFIRMING' || order.status === 'READY')
     return <Result title="결제를 확인하는 중이에요" body="창을 닫지 말고 잠시만 기다려 주세요." />
+  if (order.status === 'PARTIAL_CANCELED' || order.status === 'CANCELED')
+    return <Result title={order.status === 'PARTIAL_CANCELED' ? '일부 금액이 환불된 주문이에요' : '취소된 주문이에요'}
+      body="이 주문의 교재 이용 권한과 남은 기본 질문권은 회수돼요. 현재 이용 가능한 교재는 내 교재에서 확인해 주세요."
+      detail={<Link to="/me" className="font-bold underline">내 교재 보기</Link>} />
   if (order.status === 'PAID')
     return (
       <Result
@@ -78,7 +88,7 @@ export function CheckoutSuccess() {
   return (
     <Result
       title="결제하지 못했어요"
-      body={order.failureMessage ?? '결제가 승인되지 않았어요. 돈은 빠져나가지 않았어요.'}
+      body={order.failureMessage ?? '결제 상태와 내 교재를 확인한 후 다시 시도해 주세요.'}
       retry={`/checkout/${order.productId}`}
     />
   )
