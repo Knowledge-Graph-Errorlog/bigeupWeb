@@ -103,8 +103,9 @@ export const date = (value: string | null) =>
 export function client(denied: (access: AdminAccess) => void, admin: import('../../lib/admin/types').AdminApi): Client {
   return async <T>(path: string, body?: unknown) => {
     if (adminDemo() && path === 'pending-counts') {
+      const { demoPending } = await import('./demo')
       const [inbox, queue] = await Promise.all([admin.threads(true), admin.reports(false)])
-      return { inquiries: inbox.waitingCount, reports: queue.reports.length } as T
+      return { inquiries: inbox.waitingCount, reports: queue.reports.length, lectures: demoPending() } as T
     }
     if (adminDemo()) return (await import('./demo')).demo(path, body) as T
     try {

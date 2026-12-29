@@ -18,6 +18,8 @@ interface ImportMetaEnv {
   readonly VITE_DEV_LOGIN?: string
   /** "1"이면 /admin 을 시연 데이터로 연다 (서버에 운영자용 API 가 생기기 전). 운영 빌드에는 넣지 않는다 */
   readonly VITE_ADMIN_DEMO?: string
+  /** 앱이 강의를 학생 화면과 똑같이 그려 주는 미리보기 주소. 비어 있으면 어드민에서 강의를 승인할 수 없다 */
+  readonly VITE_LECTURE_PREVIEW_URL?: string
 }
 
 interface ImportMeta {
