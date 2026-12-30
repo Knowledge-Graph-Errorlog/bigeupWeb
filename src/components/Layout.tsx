@@ -1,6 +1,7 @@
 import { PricesProvider } from './Prices'
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { updatedPrivacy } from '../data/privacyNotice'
 import { COMPANY } from '../data/company'
 import { useAdminLink } from '../lib/admin/access'
 import { useLoggedIn } from '../lib/auth'
@@ -75,6 +76,12 @@ export default function Layout() {
           </nav>
         </div>
       </header>
+
+      {pathname === '/' && !updatedPrivacy() && (
+        <Link to="/privacy" className="block border-b border-line bg-paper-deep px-4 py-3 text-center text-sm font-bold text-ink hover:underline">
+          개인정보 처리방침 변경 안내 <span className="inline-block text-seal-deep">AI 선생님 · 1월 5일 시행 예정 ›</span>
+        </Link>
+      )}
 
       <main className="flex-1">
         {pathname === '/' || pathname === '/pass' || pathname.startsWith('/pass/') || pathname === '/me'

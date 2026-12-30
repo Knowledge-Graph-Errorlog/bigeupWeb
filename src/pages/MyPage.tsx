@@ -83,7 +83,7 @@ export default function MyPage() {
       </section>}
 
       <Card title="내 교재">
-        {left != null && <p className="mb-3 text-ink-soft">AI 선생님 약 {left.toLocaleString('ko-KR')}회 남음</p>}
+        {left != null && <p className="mb-3 text-ink-soft">AI 선생님 {left.toLocaleString('ko-KR')}개 남음</p>}
         {books ? (
           <>
             <ul className="divide-y divide-line">

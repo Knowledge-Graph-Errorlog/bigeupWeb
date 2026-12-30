@@ -180,7 +180,7 @@ export default function Signup() {
           <input id="signup-code" autoComplete="off" autoCapitalize="characters" placeholder="친구 또는 이벤트 코드"
             disabled={busy} value={code} onChange={e => setCode(e.target.value)}
             className="mt-2 w-full rounded-xl border border-line bg-white px-4 py-3" />
-          <p className="mt-2 text-sm text-ink-soft">최초 가입 시 AI 질문권 10개를 받아요. 초대코드는 가입 후 내 정보에서도 등록할 수 있어요.</p>
+          <p className="mt-2 text-sm text-ink-soft">최초 가입 시 AI 질문권 10개를 받아요. 친구 코드는 가입 후 3일 안에 내 정보에서도 등록할 수 있어요.</p>
           <button
             type="button"
             disabled={nickname.trim().length === 0 || busy}

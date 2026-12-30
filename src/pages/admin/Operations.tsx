@@ -237,7 +237,7 @@ function Profile({ request, id, close, refresh, go }: Details) {
               채점 <b>{number(m.grades)}회</b>
             </span>
             <span>
-              AI 잔여 <b>약 {number(s.left)}회</b>
+              AI 잔여 <b>{number(s.left)}개</b>
             </span>
             <button onClick={() => go('orders', m.id)}>
               교재 결제 <b>{number(m.paid)}원 ›</b>

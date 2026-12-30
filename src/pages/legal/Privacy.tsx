@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import LegalPage, { Article, Items } from '../../components/LegalPage'
+import { announced, effective, updatedPrivacy } from '../../data/privacyNotice'
 import { COMPANY, SHOW_AI_TOPUP, contactText } from '../../data/company'
 
 // 개인정보 처리방침. ❓ 법률 검토 전 초안이다 (앱 가입 화면의 '개인정보 수집·이용'도 이 주소를 연다).
@@ -34,10 +35,19 @@ const ENTRUST = [
   { who: '솔라피', what: '카카오톡 알림톡 인증번호 발송' },
   { who: '토스페이먼츠(주)', what: '결제 처리, 환불' },
   { who: 'Amazon Web Services', what: '서버, 데이터 저장' },
-  { who: 'Anthropic, PBC (미국)', what: 'AI 선생님 답변 생성, 손풀이 읽기 — 질문 내용과 손풀이 그림을 질문할 때마다 전송' },
-  { who: 'Vercel Inc. (미국)', what: '웹사이트 운영' },
-  { who: 'Apple, Google', what: SHOW_AI_TOPUP ? '앱 안 결제(AI 추가 사용량), 앱 배포' : '앱 배포' },
 ]
+
+function processors(updated: boolean) {
+  return [
+    ...ENTRUST,
+    { who: 'Anthropic, PBC (미국)', what: updated
+      ? '질문 분류를 위해 질문 내용을 전송합니다. 답변 생성이나 손풀이 읽기에 사용될 때는 질문과 손풀이 그림도 전송합니다.'
+      : 'AI 선생님 답변 생성, 손풀이 읽기 — 질문 내용과 손풀이 그림을 질문할 때마다 전송' },
+    ...(updated ? [{ who: 'OpenAI OpCo, LLC (미국)', what: 'AI 선생님 답변 생성과 손풀이 읽기, 서비스 악용 방지' }] : []),
+    { who: 'Vercel Inc. (미국)', what: '웹사이트 운영' },
+    { who: 'Apple, Google', what: SHOW_AI_TOPUP ? '앱 안 결제(AI 추가 사용량), 앱 배포' : '앱 배포' },
+  ]
+}
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
@@ -68,9 +78,48 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   )
 }
 
-export default function Privacy() {
+function Transfers({ updated }: { updated: boolean }) {
   return (
-    <LegalPage title="개인정보 처리방침" current="/privacy">
+    <div className="space-y-3">
+      <p>회사는 서비스 운영을 위해 아래 업체에 개인정보 처리를 맡깁니다.</p>
+      <Table head={['받는 곳', '맡기는 일']} rows={processors(updated).map((e) => [e.who, e.what])} />
+      <p>
+        국외 업체(Anthropic, {updated && 'OpenAI, '}Vercel)에는 서비스를 이용할 때 인터넷으로 전송되며, 위탁 목적이 끝나거나 계약이 끝나면 각 업체의
+        정책에 따라 파기됩니다.
+        {!updated && ' 이 이전을 원하지 않으면 AI 선생님을 쓰지 않거나 계정을 삭제할 수 있습니다.'}
+      </p>
+      {updated && (
+        <>
+          <p>
+            AI 선생님이 OpenAI를 이용할 때에는 질문이나 풀이 점검을 요청할 때마다 질문 내용, 답변에 필요한 이전 대화,
+            손풀이 그림과 채점·풀이 상태를 미국으로 인터넷을 통해 전송합니다. 악용 방지 기능을 사용하는 경우
+            회원 번호를 변환한 식별자도 함께 전송합니다.
+          </p>
+          <p>
+            OpenAI는 악용 감시를 위해 입력 내용과 답변을 기본적으로 최대 30일간 보관할 수 있습니다.
+            법령상 의무가 있거나 피해 방지를 위해 필요한 경우에는 더 오래 보관할 수 있습니다.{' '}
+            <a href="https://privacy.openai.com/" className="font-bold underline">OpenAI 개인정보 문의</a>
+          </p>
+          <p>AI 관련 국외 이전을 원하지 않으면 AI 선생님 질문과 풀이 점검을 이용하지 마세요. 일반 문제 풀이는 계속 이용할 수 있습니다.</p>
+        </>
+      )}
+    </div>
+  )
+}
+
+export default function Privacy() {
+  const updated = updatedPrivacy()
+  return (
+    <LegalPage title="개인정보 처리방침" current="/privacy" effectiveDate={updated ? effective : undefined}>
+      <section className="space-y-2 rounded-xl border border-line bg-paper-deep p-5" aria-label="개인정보 처리방침 변경 안내">
+        <h2 className="text-lg font-bold">AI 선생님 개인정보 처리방침 변경 안내</h2>
+        <p className="text-sm text-ink-soft">공지일 {announced} · {updated ? '시행일' : '시행 예정일'} {effective}</p>
+        <p>
+          AI 답변 생성과 손풀이 읽기를 맡는 업체에 OpenAI(미국)를 추가합니다. Anthropic은 질문 분류에 계속 이용합니다.
+          OpenAI로 보내는 정보와 보관 기간은 아래 제4조에서 확인할 수 있습니다.
+        </p>
+        {!updated && <p className="font-bold">시행 전까지는 현행 방침을 적용합니다.</p>}
+      </section>
       <p className="text-ink-soft">
         {COMPANY.name}(이하 "회사")는 {COMPANY.service} 서비스를 제공하면서 「개인정보 보호법」에 따라 이용자의 개인정보를 보호하고,
         이와 관련한 고충을 빠르게 처리하기 위해 다음과 같이 처리방침을 둡니다.
@@ -92,12 +141,11 @@ export default function Privacy() {
       </Article>
 
       <Article title="4. 처리 위탁과 국외 이전">
-        <p>회사는 서비스 운영을 위해 아래 업체에 개인정보 처리를 맡깁니다.</p>
-        <Table head={['받는 곳', '맡기는 일']} rows={ENTRUST.map((e) => [e.who, e.what])} />
-        <p>
-          국외 업체(Anthropic, Vercel)에는 서비스를 이용할 때 인터넷으로 전송되며, 위탁 목적이 끝나거나 계약이 끝나면 각 업체의
-          정책에 따라 파기됩니다. 이 이전을 원하지 않으면 AI 선생님을 쓰지 않거나 계정을 삭제할 수 있습니다.
-        </p>
+        <Transfers updated={updated} />
+        <details open={!updated} className="mt-4 rounded-lg border border-line p-4">
+          <summary className="cursor-pointer font-bold text-ink">{updated ? '변경 전' : '시행 예정'} 제4조 전문 보기</summary>
+          <div className="mt-3 space-y-3"><Transfers updated={!updated} /></div>
+        </details>
       </Article>
 
       <Article title="5. 제3자 제공">

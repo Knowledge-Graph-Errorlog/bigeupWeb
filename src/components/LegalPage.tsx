@@ -9,7 +9,7 @@ const DOCS = [
 ]
 
 /** 약관류 페이지 공통 틀: 제목, 시행일, 다른 문서로 가는 탭 */
-export default function LegalPage({ title, current, children }: { title: string; current: string; children: ReactNode }) {
+export default function LegalPage({ title, current, children, effectiveDate = LEGAL_EFFECTIVE_DATE }: { title: string; current: string; children: ReactNode; effectiveDate?: string }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <nav className="flex flex-wrap gap-2 text-sm">
@@ -25,7 +25,7 @@ export default function LegalPage({ title, current, children }: { title: string;
       </nav>
       <h1 className="mt-8 text-2xl font-bold sm:text-3xl">{title}</h1>
       <p className="mt-2 text-sm text-ink-soft">
-        {COMPANY.service} · 시행일 {LEGAL_EFFECTIVE_DATE}
+        {COMPANY.service} · 시행일 {effectiveDate}
       </p>
       <div className="legal mt-8 space-y-8 text-[15px] leading-relaxed">{children}</div>
     </div>

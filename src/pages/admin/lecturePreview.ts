@@ -24,6 +24,8 @@ export type LectureDetail = {
   visuals: unknown
   check: unknown
   clips: Clip[]
+  /** 앱 왼쪽 칸에 보일 교재 원문. 지금 교재에 없거나 서버가 아직 안 주면 비어 있다 */
+  original?: { edition: string; content: unknown; figures: Record<string, string> } | null
 }
 
 const FROM_APP = 'bigeup-lecture-preview'
@@ -48,7 +50,7 @@ export function connectPreview(frame: HTMLIFrameElement, url: URL, lecture: Lect
     if (e.source !== frame.contentWindow || e.origin !== url.origin) return
     const m = e.data as { source?: string; type?: string; bundle?: string; message?: string } | null
     if (m?.source !== FROM_APP) return
-    const { review, script, visuals, clips } = lecture
+    const { review, script, visuals, clips, original } = lecture
     if (m.type === 'ready') {
       change('loading')
       frame.contentWindow!.postMessage(
@@ -63,6 +65,7 @@ export function connectPreview(frame: HTMLIFrameElement, url: URL, lecture: Lect
           script,
           visuals,
           clips,
+          original: original ?? null,
         },
         url.origin,
       )
