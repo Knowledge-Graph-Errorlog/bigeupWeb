@@ -1,3 +1,4 @@
+import { RefundPanel } from './RefundPanel'
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react'
 import { ApiError } from '../../lib/api'
 import { X, Search, ChevronRight } from 'lucide-react'
@@ -50,6 +51,7 @@ export function Modal({
 const names: Record<string, string> = {
   REPORT_DONE: '신고 처리',
   REPORT_REOPEN: '신고 다시 열기',
+  TOPUP_REFUND: '추가 질문권 환불 기록',
   CREDIT: 'AI 보상 지급 / 회수',
   BOOK: '무료 교재 지급 / 연장',
   REVOKE_BOOK: '무료 교재 회수',
@@ -132,6 +134,63 @@ function useWrite(request: Client) {
 }
 type Go = (tab: 'members' | 'orders' | 'archive', q: string) => void
 type Details = { request: Client; id: string; go: Go; close: () => void; refresh: () => void }
+type Topup = {
+  id: number | string; memberId: number | string; orderId: string; store: string; productId: string
+  questions: number; unused: number; paidWon: number | null; refundableWon: number | null
+  status: string; sandbox: boolean; purchasedAt: string
+}
+
+function TopupHistory({ id, request, refresh }: Pick<Details, 'id' | 'request' | 'refresh'>) {
+  const [open, setOpen] = useState(false)
+  const [recorded, setRecorded] = useState<string[]>([])
+  const { write, working, state } = useWrite(request)
+  const list = useData<Topup[]>(request, open ? 'members/' + id + '/topups' : '')
+  if (!open) return <button className="btn" onClick={() => setOpen(true)}>질문권 구매 내역 보기</button>
+  if (!list.data) return <Loading {...list} />
+  if (!Array.isArray(list.data) || list.data.some(t => !t || String(t.memberId) !== String(id))) {
+    return <p role="alert">회원과 질문권 구매 내역을 확인해 주세요.</p>
+  }
+  return <section>
+    <h3>추가 질문권 구매 내역</h3>
+    {!list.data.length && <p>구매 내역 없음</p>}
+    {list.data.map(t => {
+      const key = String(t.id)
+      const allowed = t.store === 'GOOGLE' && t.status === 'GRANTED' && !recorded.includes(key) &&
+        /^[1-9][0-9]*$/.test(key) && (typeof t.id === 'string' || Number.isSafeInteger(t.id)) &&
+        !!t.orderId && Number.isSafeInteger(t.unused) && t.unused >= 0 && t.unused <= t.questions
+      function record(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault()
+        const data = new FormData(e.currentTarget)
+        const reason = String(data.get('reason') ?? '').trim()
+        if (!allowed || data.get('confirmed') !== 'on' || !reason || reason.length > 200) return
+        void write('topups/' + key + '/refund-record', { reason },
+          (t.sandbox ? '[테스트] ' : '') + t.orderId + ' · Google Play 환불을 기록하고 이 구매의 남은 질문권을 모두 회수할까요? 추가 송금은 없습니다.',
+          () => {
+            setRecorded(prev => [...prev, key])
+            list.reload()
+            refresh()
+          })
+      }
+      return <article className="refund-detail" key={key}>
+        <strong>{t.sandbox && '[테스트] '}{t.store} · {t.questions}개 중 {t.unused}개 남음</strong>
+        <p>{date(t.purchasedAt)} · {t.orderId} · {t.productId} · {t.status}</p>
+        <p>{t.store === 'GOOGLE' ? '설정가 기준 예상 결제액' : '결제액'} {t.paidWon == null ? '미확인' : number(t.paidWon) + '원'}
+          {' · '}예상 환불액 {t.refundableWon == null ? '미확인' : number(t.refundableWon) + '원'}</p>
+        {allowed && <p className="warn">가격 변경이나 할인이 있으면 실제 금액과 다를 수 있습니다. Play Console에서 주문 번호와 실결제액을 대조하고 환불액을 확인해 주세요.</p>}
+        {t.store === 'APPLE' && <p>Apple에서 환불 여부와 금액을 결정하며 처리 결과는 자동 반영됩니다.</p>}
+        {allowed && <form onSubmit={record}>
+          <label><input type="checkbox" name="confirmed" required /> Google Play에서 이 주문의 환불 완료를 확인했습니다</label>
+          <div className="controls">
+            <input name="reason" required pattern=".*\S.*" maxLength={200} aria-label="질문권 환불 사유" placeholder="사유 (개인정보 제외)" />
+            <button className="btn" disabled={working}>Google 환불 기록</button>
+          </div>
+        </form>}
+      </article>
+    })}
+    <p role="status">{state}</p>
+  </section>
+}
+
 function Profile({ request, id, close, refresh, go }: Details) {
   const q = useData<Person>(request, 'members/' + id)
   const [type, choose] = useState('CREDIT')
@@ -184,6 +243,7 @@ function Profile({ request, id, close, refresh, go }: Details) {
               교재 결제 <b>{number(m.paid)}원 ›</b>
             </button>
           </div>
+          <TopupHistory key={id} id={id} request={request} refresh={() => { q.reload(); refresh() }} />
           <h3>보유 교재</h3>
           {s.books.map((b, i) => (
             <div className="rank" key={i}>
@@ -266,7 +326,6 @@ function Receipt({ request, id, close, go, refresh }: Details) {
     'orders/' + encodeURIComponent(id),
   )
   const config = useData<Config>(request, 'settings')
-  const { write, state, working } = useWrite(request)
   const o = q.data?.order
   return (
     <Modal title={'주문 ' + id} close={close}>
@@ -301,32 +360,10 @@ function Receipt({ request, id, close, go, refresh }: Details) {
               <small>{date(v.createdAt)}</small>
             </div>
           ))}
-          {config.data?.refund && o.status === 'PAID' ? (
-            <form
-              className="controls"
-              onSubmit={(e) => {
-                e.preventDefault()
-                const reason = new FormData(e.currentTarget).get('reason')
-                void write(
-                  'orders/' + encodeURIComponent(id) + '/cancel',
-                  { reason },
-                  '교재 구매를 전액 취소합니다. 계속할까요?',
-                  () => {
-                    q.reload()
-                    refresh()
-                  },
-                )
-              }}
-            >
-              <input name="reason" placeholder="취소 사유" maxLength={100} required />
-              <button className="btn" disabled={working}>
-                전액 취소
-              </button>
-            </form>
-          ) : (
-            <p>현재 이 주문은 어드민에서 환불할 수 없습니다.</p>
-          )}
-          <p role="status">{state}</p>
+          {o.status === 'PAID' || o.status === 'PARTIAL_CANCELED' ? (
+            <RefundPanel key={id} order={o} request={request} enabled={config.data?.refund === true}
+              refresh={() => { q.reload(); refresh() }} />
+          ) : <p>환불할 수 있는 주문 상태가 아닙니다.</p>}
         </>
       ) : (
         <Loading {...q} />
