@@ -52,15 +52,15 @@ export function Invites({ paid, refresh }: { paid: string[]; refresh: () => void
       setError('영문, 숫자, - 또는 _로 된 4~32자리 코드를 입력해 주세요.')
       return
     }
-    if (voucher && (!subject || (subject === 'ai' && !paid.length))) return
+    if (voucher && (voucher.usable === false || owned(subject) || !subjects.some(s => s.key === subject))) return
     setBusy(true)
     setMessage('')
     setError('')
     const id = seq.current
     try {
-      const result = voucher ? await claimVoucher(voucher.id, subject === 'ai' ? undefined : subject) : await redeem(code)
+      const result = voucher ? await claimVoucher(voucher.id, subject) : await redeem(code)
       if (id !== seq.current) return
-      setMessage(grantText(result))
+      setMessage(grantText(result, !!voucher))
       if (!voucher) setCode('')
       setSubject('')
       refresh()
@@ -73,7 +73,7 @@ export function Invites({ paid, refresh }: { paid: string[]; refresh: () => void
   const share = async (value: string, copy: boolean) => {
     try {
       if (!copy && navigator.share) {
-        await navigator.share({ text: '기출비급 친구 초대코드 ' + value + ' · 가입을 마친 후 초대코드에 입력해 주세요.' })
+        await navigator.share({ text: '기출비급 친구 초대코드 ' + value + ' · 가입 후 3일 안에 초대코드에 입력해 주세요.' })
       } else {
         await navigator.clipboard.writeText(value)
         setMessage('초대코드를 복사했어요.')
@@ -100,31 +100,37 @@ export function Invites({ paid, refresh }: { paid: string[]; refresh: () => void
           {typeof navigator.share === 'function' && <button type="button" className={secondary} onClick={() => void share(data.code, false)}>공유</button>}
         </div>
         <p className="text-sm">초대한 친구 {data.sent}명　·　받은 혜택 {data.benefits} / {data.maxBenefits}회</p>
-        {data.benefits >= data.maxBenefits && <p className="mt-2 text-sm">계속 초대할 수 있지만 내 추가 혜택은 없어요.</p>}
+        {data.landing && data.friendReceived && data.friendSent && (
+          <div className="mt-2 space-y-1 text-sm">
+            <p>이벤트 {data.landing.received}/{data.landing.max}회 · 친구 코드 {data.friendReceived.received}/{data.friendReceived.max}회</p>
+            <p>직접 초대 {data.friendSent.received}/{data.friendSent.max}회 · 앞으로 {data.friendSent.left}회 더 받을 수 있어요.</p>
+            <p>첫 학습 대기 {data.friendSent.waiting}명</p>
+          </div>
+        )}
+        {(data.friendSent ? data.friendSent.left === 0 : data.benefits >= data.maxBenefits) && <p className="mt-2 text-sm">계속 초대할 수 있지만 내 추가 혜택은 없어요.</p>}
       </div>
       <div className="space-y-3 rounded-xl border border-line bg-white p-4">
         <label className="block font-bold" htmlFor="invite-input">코드 등록</label>
-        <p className="text-sm">{data.friendCodeUntil ? '친구 코드는 ' + lastDay(data.friendCodeUntil) + '까지 입력할 수 있어요.' : '친구 코드 입력이 끝났어요. 이벤트 코드는 별도로 등록할 수 있어요.'}</p>
+        <p className="text-sm">{data.friendCodeUntil ? '친구 코드는 가입 후 3일 안에 등록해 주세요. 입력 기한은 ' + lastDay(data.friendCodeUntil) + '까지예요.' : '친구 코드 입력이 끝났어요. 이벤트 코드는 별도로 등록할 수 있어요.'}</p>
         <div className="flex flex-wrap gap-2">
           <input id="invite-input" className={field + ' flex-1'} value={code} autoComplete="off" autoCapitalize="characters" placeholder="친구 또는 이벤트 코드" disabled={busy || !!pending} onChange={e => setCode(e.target.value)} />
           <button type="button" className={primary} disabled={busy || !!pending || !code.trim()} onClick={() => void apply()}>등록하기</button>
         </div>
-        <p className="text-sm">혜택은 같은 전화번호를 기준으로 집계해요. 친구가 가입·인증 후 첫 학습을 마치면 초대자도 혜택을 받아요. 보상은 한 과목 1개월과 AI 질문권 30개이며, 전권 보유 시에는 질문권만 받아요.</p>
+        <p className="text-sm">혜택은 같은 전화번호를 기준으로 집계해요. 친구가 답을 제출하고 첫 채점을 마치면 1분 안에 초대자에게도 보상이 지급돼요. AI 질문권 30개는 지급 즉시 30일간, 교재는 과목 선택일부터 1개월간 이용해요. 수능일을 넘길 수 없고, 전권 구매 시에는 질문권만 받아요.</p>
         <h3 className="border-t border-line pt-3 font-bold">미사용 이용권 {data.vouchers.length}장</h3>
         {data.vouchers.length > 0 && <>
           <label className="block text-sm" htmlFor="voucher-subject">이용권으로 열 과목</label>
           <select id="voucher-subject" disabled={busy || !!pending} className={field + ' w-full'} value={subject} onChange={e => setSubject(e.target.value)}>
             <option value="">과목 선택</option>
             {subjects.map(s => <option disabled={owned(s.key)} value={s.key} key={s.key}>{s.name}{owned(s.key) ? ' (구매함)' : ''}</option>)}
-            {paid.length > 0 && <option value="ai">교재 없이 AI 사용량만 받기</option>}
           </select>
           {data.vouchers.map(v => <div key={v.id} className="flex flex-wrap items-center justify-between gap-2">
             <span>{sourceName[v.source]} · {v.months}개월</span>
-            <button type="button" className={secondary} disabled={busy || !subject || !!pending} onClick={() => setPending(v)}>이용권 사용</button>
+            <button type="button" className={secondary} disabled={busy || !subject || owned(subject) || !!pending || v.usable === false} onClick={() => setPending(v)}>{v.usable === false ? '전 과목 구매로 사용 불가' : '이용권 사용'}</button>
           </div>)}
           {pending && <div className="space-y-3 rounded-xl bg-seal-soft p-4">
-            <b>{subject === 'ai' ? '교재 기간을 포기하고 AI 사용량만 받을까요?' : subjects.find(s => s.key === subject)?.name + ' 교재에 이용권을 쓸까요?'}</b>
-            {preparing && <p className="text-sm font-bold text-seal-deep">이 교재는 웹에서 준비 중으로 표시돼요. 사용 후 기간이 지나갈 수 있으니 앱에서 문항을 확인한 후 사용해 주세요.</p>}
+            <b>{subjects.find(s => s.key === subject)?.name + ' 교재에 이용권을 쓸까요?'}</b>
+            {preparing && <p className="text-sm font-bold text-seal-deep">이 교재는 준비 중이에요. 문항이 아직 없으면 이용권이 유지돼요.</p>}
             <p className="text-sm">사용한 이용권은 다른 과목으로 바꿀 수 없어요.</p>
             <div className="flex gap-2"><button type="button" className={secondary} disabled={busy} onClick={() => setPending(undefined)}>취소</button>
               <button type="button" className={primary} disabled={busy} onClick={() => void apply(pending)}>사용 확정</button></div>

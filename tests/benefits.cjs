@@ -66,8 +66,9 @@ async function run(browser) {
       case 'ai/usage':
         return res({ left: grants ? 40 : 10 })
       case 'invites/me':
-        return res({ code: 'SELF1234', sent: 0, benefits: 0, maxBenefits: 6, friendCodeUntil: until,
-          vouchers: voucher ? [{ id: 15, source: 'FRIEND_RECEIVED', months: 1 }] : [] })
+        return res({ code: 'SELF1234', sent: 0, benefits: 0, maxBenefits: 7, friendCodeUntil: until,
+          landing:{received:0,max:1},friendReceived:{received:0,max:1},friendSent:{received:2,max:5,left:3,waiting:1},
+          vouchers: voucher ? [{ id: 15, source: 'FRIEND_RECEIVED', months: 1, usable:true }] : [] })
       case 'invites/current':
         return res({ code: 'EVENT888', months: 2 })
       case 'invites/redeem':
@@ -75,6 +76,7 @@ async function run(browser) {
         voucher = true
         return res({ result: 'VOUCHER', voucherId: 15 })
       case 'invites/vouchers/15/use':
+        if (req.postDataJSON().subject === 'math-calculus1') return res({code:'PASS_NOT_READY'},409)
         if (req.postDataJSON().subject !== 'math-prob-stat') return res({ code: 'INVALID_INPUT' }, 400)
         grants++
         voucher = false
@@ -128,13 +130,16 @@ async function run(browser) {
   const subject = page.locator('select#voucher-subject')
   await subject.selectOption('math-calculus1')
   await click('이용권 사용')
-  await show('이 교재는 웹에서 준비 중')
-  await click('취소')
+  await show('이 교재는 준비 중')
+  await click('사용 확정')
+  await show('이용권은 그대로 남아')
+  await show('첫 학습 대기 1명')
+  await show('친구 코드는 가입 후 3일')
   assert.equal(grants, 0)
   await subject.selectOption('math-prob-stat')
   await click('이용권 사용')
   await click('사용 확정')
-  await show('AI 선생님 약 40회 남음')
+  await show('AI 선생님 40개 남음')
   await show('미사용 이용권 0장')
   assert.equal(grants, 1)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375)

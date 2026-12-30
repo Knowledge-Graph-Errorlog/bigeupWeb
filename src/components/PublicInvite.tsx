@@ -10,6 +10,8 @@ export default function PublicInvite() {
     return () => { active = false }
   }, [])
   if (!campaign?.code) return null
+  // 개발 서버를 공유하더라도 공개 사이트에 내부 시험용 코드를 광고하지 않는다.
+  if (campaign.code === 'BIGEUPTEST' && ['www.bigeup.com', 'bigeup.com'].includes(location.hostname)) return null
   return <section className="mx-auto max-w-5xl px-5 py-8">
     <div className="flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-ink p-6 text-white">
       <div>
