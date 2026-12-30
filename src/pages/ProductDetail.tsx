@@ -1,3 +1,5 @@
+import { usePrice } from '../components/Prices'
+import { refundSummary, upgradeSummary } from '../data/sales'
 import { Link, useParams } from 'react-router'
 import BookCover from '../components/BookCover'
 import { FAQS } from '../data/faq'
@@ -7,6 +9,7 @@ import NotFound from './NotFound'
 
 export default function ProductDetail() {
   const product = findProduct(useParams().id)
+  const quote = usePrice(product)
   if (!product) return <NotFound message="찾는 상품이 없어요" />
 
   return (
@@ -37,13 +40,13 @@ export default function ProductDetail() {
             {product.badge}
           </span>
           <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{product.name}</h1>
-          {product.listPrice && (
+          {quote.original && (
             <p className="mt-4 flex items-center gap-2 text-ink-faint">
-              <s className="decoration-seal decoration-2">{won(product.listPrice)}</s>
-              <span className="rounded bg-seal px-1.5 py-0.5 text-xs font-bold text-white">얼리버드</span>
+              <s className="decoration-seal decoration-2">{won(quote.original)}</s>
+              <span className="rounded bg-seal px-1.5 py-0.5 text-xs font-bold text-white">{quote.discounted ? '단권 보유 할인' : '얼리버드'}</span>
             </p>
           )}
-          <p className={`${product.listPrice ? 'mt-1' : 'mt-4'} text-3xl font-bold`}>{won(product.price)}</p>
+          <p className={`${quote.original ? 'mt-1' : 'mt-4'} text-3xl font-bold`}>{quote.label}</p>
 
           <ul className="mt-6 space-y-2.5 border-y border-line py-6">
             {product.perks.map((p) => (
@@ -57,30 +60,34 @@ export default function ProductDetail() {
           {/* 카드사 심사: 무형 상품은 서비스 제공 기간과 환불 정책이 상품 페이지에서 보여야 한다 */}
           <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="font-bold">이용 기간</dt>
-            <dd>{USE_PERIOD}</dd>
+            <dd>{quote.useUntil ? quote.useUntil + '까지' : USE_PERIOD}</dd>
+            {quote.credits != null && <><dt className="font-bold">추가 지급</dt><dd>AI 질문권 {quote.credits}개</dd></>}
             <dt className="font-bold">배송</dt>
             <dd>실물 배송 없음(배송비 없음) · 결제 즉시 결제한 계정으로 태블릿 앱에서 이용</dd>
             <dt className="font-bold">환불</dt>
             <dd>
-              결제 후 7일 안, AI 선생님 질문을 쓰지 않았다면 전액 환불 ·{' '}
+              {refundSummary}{' '}
               <Link to="/refund" className="underline">
                 환불·배송 정책
               </Link>
             </dd>
           </dl>
 
+          {product.kind === 'pass' && <p className="mt-3 text-sm">{upgradeSummary}</p>}
+          {quote.blocked ?
+            <button disabled className="mt-6 rounded-xl bg-paper-deep py-4 text-lg font-bold text-ink-soft">{quote.label}</button> :
           <Link
-            to={`/checkout/${product.id}`}
+            to={quote.owned ? '/me' : `/checkout/${product.id}`}
             className="mt-6 rounded-xl bg-seal py-4 text-center text-lg font-bold text-white hover:bg-seal-deep"
           >
-            바로 구매
-          </Link>
+            {quote.owned ? '내 교재 보기' : quote.guest ? '로그인 후 구매 가능 여부 확인' : quote.price === 0 ? '무료 전환 안내' : '바로 구매'}
+          </Link>}
           {product.kind === 'single' && (
             <Link
               to="/pass/pass-3"
               className="mt-3 rounded-xl border border-line bg-white py-3.5 text-center font-bold hover:bg-paper-deep"
             >
-              3권 패스로 보기 · 한 권에 9,300원
+              3권 패스 가격 확인하기
             </Link>
           )}
 

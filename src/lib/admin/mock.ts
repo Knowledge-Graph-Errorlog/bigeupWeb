@@ -13,13 +13,13 @@ function seed(now: number): { threads: SupportThread[]; reports: Report[] } {
     {
       memberId: 'demo-1',
       nickname: '재수생123',
-      contact: { name: '시연 학생 1', phone: '01000000001', email: 'student1@example.com' },
+      contact: { name: '시연 학생 1', phone: '01000000001' },
       messages: [msg('STUDENT', '교재를 결제했는데 앱에서 확률과 통계가 안 열려요.', now - 14 * HOUR), msg('SYSTEM', closed, now - 14 * HOUR + 1000)],
     },
     {
       memberId: 'demo-2',
       nickname: '수학좋아',
-      contact: { name: '시연 학생 2', phone: '01000000002', email: 'student2@example.com' },
+      contact: { name: '시연 학생 2', phone: '01000000002' },
       messages: [
         msg('STUDENT', '갤럭시 탭에서 펜으로 쓰면 글씨가 조금 늦게 따라와요.', now - 11 * HOUR),
         msg('SYSTEM', closed, now - 11 * HOUR + 1000),

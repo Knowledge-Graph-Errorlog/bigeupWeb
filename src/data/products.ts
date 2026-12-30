@@ -1,3 +1,4 @@
+import { catalog } from './sales'
 import { USE_PERIOD } from './company'
 
 export type Subject = 'prob' | 'algebra' | 'calc'
@@ -62,7 +63,7 @@ export const AREAS: Area[] = [
 export const areaReady = (a: Area) => a.subs.some((x) => x.ready)
 
 const PERIOD = `${USE_PERIOD} 이용`
-const SINGLE_PRICE = 18900
+const SINGLE_PRICE = catalog.single.price
 
 export const PRODUCTS: Product[] = [
   {
@@ -71,10 +72,9 @@ export const PRODUCTS: Product[] = [
     name: '기출비급패스 3권',
     badge: '3권 패스',
     subjects: ['prob', 'algebra', 'calc'],
-    price: 27900,
-    listPrice: SINGLE_PRICE * 3,
-    aiQuestions: 500,
-    perks: ['확률과 통계, 대수, 미적분Ⅰ 3권', 'AI 선생님 질문 약 500회 포함', PERIOD, '한 권에 9,300원'],
+    price: catalog.pass.price,
+    aiQuestions: catalog.pass.questions,
+    perks: ['확률과 통계, 대수, 미적분Ⅰ 3권', '기본 AI 질문권 ' + catalog.pass.questions + '개 (단권 지급분 포함)', '구매 후 출시되는 교재는 제외', PERIOD],
   },
   ...(['prob', 'algebra', 'calc'] as const).map((s) => ({
     id: s,
@@ -83,8 +83,8 @@ export const PRODUCTS: Product[] = [
     badge: '단권',
     subjects: [s],
     price: SINGLE_PRICE,
-    aiQuestions: 100,
-    perks: [`${SUBJECT_NAME[s]} 1권`, 'AI 선생님 질문 약 100회 포함', PERIOD],
+    aiQuestions: catalog.single.questions,
+    perks: [`${SUBJECT_NAME[s]} 1권`, 'AI 질문권 ' + catalog.single.questions + '개 포함', PERIOD],
   })),
 ]
 

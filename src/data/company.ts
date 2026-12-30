@@ -24,7 +24,7 @@ export const contactText = () =>
   [COMPANY.phone && `전화 ${COMPANY.phone}`, COMPANY.email && `이메일 ${COMPANY.email}`].filter(Boolean).join(' · ') ||
   '연락처 준비 중'
 
-// 앱 안 AI 선생님 추가 사용량(약 100회 4,000원 등) 안내를 사이트에 보여 줄지.
+// 앱 안 AI 선생님 추가 사용량 안내를 사이트에 보여 줄지.
 // 토스페이먼츠 심사 동안은 끈다(2026-11-13): 토스가 "'충전' 형태 판매는 퀵오픈 적용 불가"라고 안내했고,
 // 추가 사용량은 앱스토어 결제라 토스와 무관하지만 충전 판매로 읽힐 수 있다. 심사가 끝나면 true로 돌린다.
 export const SHOW_AI_TOPUP = false

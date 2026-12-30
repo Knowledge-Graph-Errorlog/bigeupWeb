@@ -172,6 +172,12 @@ export function Dashboard({
   const q = useData<Stats>(request, 'dashboard?days=' + days, revision)
   const s = q.data
   if (!s) return <Loading {...q} />
+  if (!s.current?.length || s.current.length !== s.previous?.length) {
+    return <section className="box" role="status">
+      <p>비교할 기간의 일별 통계가 아직 준비되지 않았습니다.</p>
+      <button className="btn" onClick={q.reload}>다시 불러오기</button>
+    </section>
+  }
   const d = s.depletion
   const labels = [
     '신규 가입',

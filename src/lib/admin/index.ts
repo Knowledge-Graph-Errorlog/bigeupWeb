@@ -29,6 +29,7 @@ export function createAdminApi(onDenied: (access: AdminAccess) => void): AdminAp
     }
   }
   return {
+    setKeep: (memberId, keep) => checked(put<void>(root + '/support/threads/' + encodeURIComponent(memberId) + '/keep', { keep })),
     threads: (waiting, cursor) => checked(api<ThreadPage>(root + '/support/threads' + query({ waiting, cursor }))),
     messages: (memberId, after) => checked(api<SupportThread>(messagesPath(memberId) + query({ after }))),
     reply: (memberId, text) => checked(post<SupportMessage>(messagesPath(memberId), { text })),

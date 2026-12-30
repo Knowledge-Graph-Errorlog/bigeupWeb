@@ -1,3 +1,4 @@
+import { PricesProvider } from './Prices'
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { updatedPrivacy } from '../data/privacyNotice'
@@ -83,7 +84,9 @@ export default function Layout() {
       )}
 
       <main className="flex-1">
-        <Outlet />
+        {pathname === '/' || pathname === '/pass' || pathname.startsWith('/pass/') || pathname === '/me'
+          ? <PricesProvider key={pathname + String(loggedIn)}><Outlet /></PricesProvider>
+          : <Outlet />}
       </main>
 
       <footer className="border-t border-line bg-paper-deep">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react'
+import { ApiError } from '../../lib/api'
 import { X, Search, ChevronRight } from 'lucide-react'
 import {
   cash,
@@ -69,6 +70,10 @@ const orderNames: Record<string, string> = {
   CONFIRMING: '승인 중',
   FAILED: '실패',
 }
+function duplicateOrder(order: Order) {
+  return order.duplicate === 1 || order.duplicate === true
+}
+
 function History({ list }: { list: Log[] }) {
   return (
     <>
@@ -116,14 +121,16 @@ function useWrite(request: Client) {
       set('처리했습니다.')
       done()
     } catch (e) {
-      set(e instanceof Error ? e.message : '처리 결과를 확인해 주세요.')
+      if (e instanceof ApiError && e.code === 'PASS_CANCEL_PASS_FIRST') {
+        set('이 단권으로 할인받은 패스가 남아 있어요. 패스 주문의 취소 여부를 먼저 확인해 주세요.')
+      } else set(e instanceof Error ? e.message : '처리 결과를 확인해 주세요.')
     } finally {
       busy.current = false
     }
   }
   return { write, state, working: state === '처리 중…' }
 }
-type Go = (tab: 'members' | 'orders', q: string) => void
+type Go = (tab: 'members' | 'orders' | 'archive', q: string) => void
 type Details = { request: Client; id: string; go: Go; close: () => void; refresh: () => void }
 function Profile({ request, id, close, refresh, go }: Details) {
   const q = useData<Person>(request, 'members/' + id)
@@ -171,7 +178,7 @@ function Profile({ request, id, close, refresh, go }: Details) {
               채점 <b>{number(m.grades)}회</b>
             </span>
             <span>
-              AI 잔여 <b>약 {number(s.left)}회</b>
+              AI 잔여 <b>{number(s.left)}개</b>
             </span>
             <button onClick={() => go('orders', m.id)}>
               교재 결제 <b>{number(m.paid)}원 ›</b>
@@ -274,10 +281,18 @@ function Receipt({ request, id, close, go, refresh }: Details) {
           <p>
             주문 {number(o.amount)}원 · 취소 {number(o.canceled)}원　{o.failure}
           </p>
+          {duplicateOrder(o) && (
+            <p role="alert" className="font-bold text-seal-deep">
+              중복 결제 확인 필요 · 같은 회원의 다른 주문과 결제·교재 지급 내역을 대조해 주세요. 자동 환불되지 않습니다.
+            </p>
+          )}
           {o.memberId && (
             <button className="btn" onClick={() => go('members', o.memberId!)}>
               회원 #{o.memberId} 보기
             </button>
+          )}
+          {!o.memberId && o.orderMemberId && (
+            <button className="btn" onClick={() => go('archive', o.orderMemberId!)}>탈퇴 회원 보관 문의 열기 (열람 기록)</button>
           )}
           <h3>거래 내역</h3>
           {q.data?.events.map((v, i) => (
@@ -396,7 +411,10 @@ export function Directory({
                         <td>{m.product}</td>
                         <td>{number(m.amount)}원</td>
                         <td>{number(m.canceled)}원</td>
-                        <td>{orderNames[m.status]}</td>
+                        <td>
+                          {orderNames[m.status]}
+                          {duplicateOrder(m) && <div className="font-bold text-seal-deep">중복 결제 확인 필요</div>}
+                        </td>
                         <td>{m.books}권</td>
                       </>
                     )}

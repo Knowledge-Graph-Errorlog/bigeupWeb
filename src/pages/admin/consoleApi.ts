@@ -47,10 +47,12 @@ export type Member = {
 export type Order = {
   id: string
   memberId: string | null
+  orderMemberId?: string | null
   nickname: string | null
   product: string
   amount: number
   canceled: number
+  duplicate?: 0 | 1 | boolean
   status: string
   books: number
   method: string

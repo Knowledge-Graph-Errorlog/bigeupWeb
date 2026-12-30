@@ -81,7 +81,7 @@ export default function DeleteAccount() {
           <li>기출비급 회원 정보, 서버에 저장된 소셜 로그인 식별자와 약관 동의 이력</li>
           <li>서버에 저장된 풀이·채점 기록, 오답 노트와 손풀이</li>
           <li>AI 선생님 대화·첨부 이미지와 남은 사용량, 구매한 교재의 이용 권한</li>
-          <li>고객센터 대화와 문의할 때 남긴 연락처</li>
+          <li>고객센터 대화와 연락처 (아래 보관 대상 제외)</li>
         </ul>
         <p className="text-sm text-ink-soft">
           기기에만 저장된 자료와 로그인에 쓴 소셜 서비스 계정은 웹에서 지워지지 않아요. 결제 취소·환불은{' '}
@@ -91,10 +91,13 @@ export default function DeleteAccount() {
 
       <section className="mt-7 space-y-3 border-t border-line pt-6">
         <h2 className="text-lg font-bold">삭제 후에도 남는 기록</h2>
+        <p className="my-3">불만·분쟁 보관 기능이 적용되면 결제 이력이 있는 회원의 문의를 기본 대상으로 하고, 문의별 분류에 따라 보관 여부가 달라져요. 해당 대화와 회원 번호, 이름, 전화번호는 자동 안내를 제외한 마지막 글부터 3년간 보관해요.</p>
+        <p>혜택 중복 지급을 막기 위해 탈퇴 후에도 전화번호로 만든 확인값을 보관해요. 이 목적으로 전화번호 원문을 따로 보관하지 않아요.</p>
         <p className="text-sm text-ink-soft"><Link to="/privacy" className="underline">개인정보 처리방침</Link>에 기재된 보관 기간이에요.</p>
         <dl className="divide-y divide-line rounded-xl border border-line bg-sheet px-4 text-sm">
           {[
             ['계약·청약철회, 주문·결제와 공급 기록(회원 번호 포함)', '5년'],
+            ['무료체험·초대 중복 지급 방지용 전화번호 확인값(HMAC)', '2028학년도 수능일까지'],
             ['소비자 불만·분쟁 처리 기록', '3년'],
             ['접속 기록', '3개월'],
           ].map(([item, period]) => (

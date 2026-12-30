@@ -12,10 +12,11 @@ export type SupportMessage = {
 }
 
 /** 운영 시간 밖에 학생이 남긴 연락처 (운영 중에 온 문의는 없을 수 있다) */
-export type SupportContact = { name: string; phone: string; email: string }
+export type SupportContact = { name: string; phone: string }
 
 /** 회원 한 명의 문의 대화 */
 export type SupportThread = {
+  keep?: boolean
   memberId: string
   nickname: string
   contact: SupportContact | null
@@ -62,6 +63,7 @@ export type ThreadPage = { threads: ThreadSummary[]; waitingCount: number; next:
 export type ReportPage = { reports: Report[]; next: string | null }
 
 export type AdminApi = {
+  setKeep?(memberId: string, keep: boolean): Promise<void>
   threads(waiting?: boolean, cursor?: string): Promise<ThreadPage>
   messages(memberId: string, after?: string): Promise<SupportThread>
   reply(memberId: string, text: string): Promise<SupportMessage>

@@ -19,6 +19,8 @@ const EXAMS: { value: Exam; label: string }[] = [
   { value: 'OTHER', label: '기타' },
 ]
 
+import { grantText, inviteError, redeem } from '../../lib/invites'
+
 const NONE: TermsAgreement = { service: false, privacy: false, over14: false, questions: false, marketing: false }
 
 export default function Signup() {
@@ -27,6 +29,8 @@ export default function Signup() {
   const navigate = useNavigate()
   const [step, setStep] = useState<'loading' | Exclude<NextStep, 'HOME'>>('loading')
   const [checks, setChecks] = useState(NONE)
+  const [code, setCode] = useState('')
+  const [notice, setNotice] = useState('')
   const [nickname, setNickname] = useState('')
   const [exam, setExam] = useState<Exam>('HIGH3')
   const [error, setError] = useState('')
@@ -75,6 +79,14 @@ export default function Signup() {
     setError('')
     try {
       const res = await putProfile(nickname.trim(), exam)
+      if (res.nextStep === 'HOME' && code.trim()) {
+        try {
+          setNotice(grantText(await redeem(code)))
+        } catch (e) {
+          setNotice(inviteError(e))
+        }
+        return
+      }
       advance(res.nextStep)
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'NICKNAME_DUPLICATE' ? '이미 쓰는 닉네임이에요' : '저장하지 못했어요. 다시 시도해 주세요.')
@@ -90,6 +102,12 @@ export default function Signup() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
+      {notice ? <div className="space-y-5">
+        <h1 className="text-2xl font-bold">가입을 마쳤어요</h1>
+        <p role="status">{notice}</p>
+        <button className="w-full rounded-xl bg-seal py-4 font-bold text-white" onClick={() => navigate(next, { replace: true })}>계속하기</button>
+        {next !== '/me' && <button className="w-full font-bold underline" onClick={() => navigate('/me', { replace: true })}>내 초대코드와 이용권 확인</button>}
+      </div> : <>
       <h1 className="text-2xl font-bold">{step === 'TERMS' ? '약관 동의' : '프로필'}</h1>
 
       {step === 'TERMS' ? (
@@ -158,6 +176,11 @@ export default function Signup() {
               </button>
             ))}
           </div>
+          <label className="mt-6 block text-sm font-bold" htmlFor="signup-code">초대코드 (선택)</label>
+          <input id="signup-code" autoComplete="off" autoCapitalize="characters" placeholder="친구 또는 이벤트 코드"
+            disabled={busy} value={code} onChange={e => setCode(e.target.value)}
+            className="mt-2 w-full rounded-xl border border-line bg-white px-4 py-3" />
+          <p className="mt-2 text-sm text-ink-soft">최초 가입 시 AI 질문권 10개를 받아요. 친구 코드는 가입 후 3일 안에 내 정보에서도 등록할 수 있어요.</p>
           <button
             type="button"
             disabled={nickname.trim().length === 0 || busy}
@@ -170,6 +193,7 @@ export default function Signup() {
       )}
 
       {error && <p className="mt-4 text-sm text-seal-deep">{error}</p>}
+      </>}
     </div>
   )
 }

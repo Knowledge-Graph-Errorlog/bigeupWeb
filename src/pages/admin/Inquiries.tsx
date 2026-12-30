@@ -93,6 +93,21 @@ function mergeMessages(current: SupportMessage[], incoming: SupportMessage[]) {
 function Detail({ memberId, admin, visible, refresh, viewMember }: Omit<Props, 'onChange'> & { memberId: string; refresh: () => void }) {
   const [thread, setThread] = useState<SupportThread>()
   const [failed, setFailed] = useState(false)
+  const [savingKeep, setSavingKeep] = useState(false)
+  const [keepError, setKeepError] = useState(false)
+  async function changeKeep(keep: boolean) {
+    if (savingKeep || !admin.setKeep || !window.confirm(keep
+      ? '불만·분쟁 문의로 지정할까요? 보관 기능이 활성화되면 탈퇴 후에도 마지막 글부터 3년간 보관합니다.'
+      : '일반 문의로 지정할까요? 탈퇴 시 문의와 연락처가 삭제됩니다.')) return
+    setSavingKeep(true)
+    setKeepError(false)
+    try {
+      await admin.setKeep(memberId, keep)
+      setThread(prev => prev && { ...prev, keep })
+      setRetry(v => v + 1)
+    } catch { setKeepError(true) }
+    finally { setSavingKeep(false) }
+  }
   const [missing, setMissing] = useState(false)
   const [retry, setRetry] = useState(0)
   const lastRead = useRef<string | undefined>(undefined)
@@ -144,6 +159,13 @@ function Detail({ memberId, admin, visible, refresh, viewMember }: Omit<Props, '
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {failed && <p role="alert" className="px-6 py-2 text-pen">새 글을 확인하지 못했어요. 잠시 뒤 다시 확인합니다.</p>}
+      {admin.setKeep && typeof thread.keep === 'boolean' && <div className="flex flex-wrap items-center gap-3 bg-white px-6 pt-3 text-sm">
+        <span>문의 분류 · {thread.keep ? '불만·분쟁 (보관 대상)' : '일반 문의'}</span>
+        <button className="font-bold text-pen underline" disabled={savingKeep} onClick={() => void changeKeep(!thread.keep)}>
+          {thread.keep ? '일반 문의로 변경' : '보관 대상으로 지정'}
+        </button>
+        {keepError && <span role="alert">분류를 변경하지 못했어요.</span>}
+      </div>}
       <Conversation thread={thread} onReply={reply} viewMember={viewMember} />
     </div>
   )
@@ -180,7 +202,6 @@ function Conversation({ thread, onReply, viewMember }: { viewMember: Props['view
           <dl className="flex flex-wrap gap-x-5 text-sm text-ink-soft">
             <Field name="이름" value={thread.contact.name} />
             <Field name="전화" value={phoneText(thread.contact.phone)} />
-            <Field name="이메일" value={thread.contact.email} />
           </dl>
         ) : (
           <span className="text-sm text-ink-faint">남긴 연락처 없음 (운영 시간에 온 문의) — 앱 안 대화로만 답해요</span>

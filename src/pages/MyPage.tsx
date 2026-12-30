@@ -3,7 +3,9 @@ import { Link, Navigate, useNavigate } from 'react-router'
 import { COMPANY, USE_PERIOD } from '../data/company'
 import { ApiError } from '../lib/api'
 import { getMe, logout, useLoggedIn, type Exam, type Me } from '../lib/auth'
-import { SUBJECTS, getBooks } from '../lib/pass'
+import { Invites } from '../components/Invites'
+import { lastDay } from '../lib/invites'
+import { SUBJECTS, getBooks, getUsage, type Books } from '../lib/pass'
 
 const EXAM: Record<Exam, string> = { HIGH3: '고3', REPEAT: 'N수', OTHER: '기타' }
 const PROVIDER: Record<string, string> = { KAKAO: '카카오', GOOGLE: '구글', APPLE: 'Apple', NAVER: '네이버', REVIEW: '테스트 계정 (아이디 로그인)', DEV: '개발용 로그인' }
@@ -14,7 +16,9 @@ export default function MyPage() {
   const loggedIn = useLoggedIn()
   const navigate = useNavigate()
   const [me, setMe] = useState<Me | null>(null)
-  const [books, setBooks] = useState<string[] | null>(null)
+  const [books, setBooks] = useState<Books | null>(null)
+  const [left, setLeft] = useState<number>()
+  const [revision, setRevision] = useState(0)
   const [error, setError] = useState('')
   // 로그아웃 버튼으로 나가는 중이면 로그인 화면이 아니라 홈으로 보낸다
   const leaving = useRef(false)
@@ -29,8 +33,9 @@ export default function MyPage() {
         // 가입(약관·프로필)을 마치지 않았으면 가입 화면으로
         if (m.nextStep !== 'HOME') return navigate('/signup?next=%2Fme', { replace: true })
         setMe(m)
+        void getUsage().then(u => { if (alive) setLeft(u.left) }, () => { if (alive) setLeft(undefined) })
         const b = await getBooks()
-        if (alive) setBooks(b.subjects)
+        if (alive) { setBooks(b); setError('') }
       } catch (e) {
         // 로그인이 끝났으면(401) 토큰이 지워져 아래 Navigate가 로그인으로 보낸다
         if (alive && !(e instanceof ApiError && e.status === 401)) setError('정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.')
@@ -39,11 +44,17 @@ export default function MyPage() {
     return () => {
       alive = false
     }
-  }, [loggedIn, navigate])
+  }, [loggedIn, navigate, revision])
 
   if (!loggedIn) return <Navigate to={leaving.current ? '/' : '/login?next=%2Fme'} replace />
 
-  const owned = (key: string) => books?.includes(key) ?? false
+  const owned = (key: string) => books?.subjects.includes(key) ?? false
+  const trial = (key: string) => {
+    const b = books?.books?.find(b => b.subject === key && b.kind === 'TRIAL')
+    if (!b || owned(key)) return null
+    if (b.expired || (b.until && Date.parse(b.until) <= Date.now())) return '체험 종료'
+    return b.until ? '무료 · ' + lastDay(b.until) + '까지' : '무료 이용 중'
+  }
   const ownsAll = books !== null && SUBJECTS.every((s) => owned(s.key))
 
   return (
@@ -67,13 +78,20 @@ export default function MyPage() {
         )}
       </Card>
 
+      {me && <section className="mt-6">
+        <Invites paid={books?.subjects ?? []} refresh={() => setRevision(v => v + 1)} />
+      </section>}
+
       <Card title="내 교재">
+        {left != null && <p className="mb-3 text-ink-soft">AI 선생님 {left.toLocaleString('ko-KR')}개 남음</p>}
         {books ? (
           <>
             <ul className="divide-y divide-line">
               {SUBJECTS.map((s) => (
                 <li key={s.key} className="flex items-center justify-between gap-4 py-3">
-                  <span className="font-bold">기출비급 {s.name}</span>
+                  <div><span className="font-bold">기출비급 {s.name}</span>
+                    {trial(s.key) && <p className="text-sm text-seal-deep">{trial(s.key)}</p>}
+                  </div>
                   {owned(s.key) ? (
                     <span className="rounded-full bg-seal-soft px-3 py-1 text-sm font-bold text-seal-deep">이용 중</span>
                   ) : (
@@ -86,11 +104,11 @@ export default function MyPage() {
             </ul>
             {!ownsAll && (
               <Link to="/pass/pass-3" className="mt-4 block rounded-xl bg-seal py-3.5 text-center font-bold text-white hover:bg-seal-deep">
-                3권 패스 보기 · 한 권에 9,300원
+                3권 패스 내 구매 가격 확인
               </Link>
             )}
             <p className="mt-4 text-sm leading-relaxed text-ink-soft">
-              가진 교재는 태블릿(iPad, 갤럭시 탭)의 {COMPANY.service} 앱에서 지금 계정으로 로그인하면 바로 풀 수 있어요. 이용 기간은{' '}
+              구매한 교재는 태블릿(iPad, 갤럭시 탭)의 {COMPANY.service} 앱에서 지금 계정으로 로그인하면 바로 풀 수 있어요. 이용 기간은{' '}
               {USE_PERIOD}예요.
             </p>
           </>
